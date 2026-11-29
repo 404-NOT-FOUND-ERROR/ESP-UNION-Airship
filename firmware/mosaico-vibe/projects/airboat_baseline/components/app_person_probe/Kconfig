@@ -1,0 +1,13 @@
+menu "AirBoat person detection probe"
+
+config AIRBOAT_PERSON_PROBE
+    bool "Run the fixed JPEG person detection probe at boot"
+    default n
+    help
+        Decode the repository's fixed JPEG, run the local ESP-DL pedestrian
+        detector once with lazy model loading and three steady samples, then
+        log boxes, elapsed time, and heap metrics. The probe
+        does not open the camera or command motors. Enable it only in a
+        dedicated target-probe build.
+
+endmenu

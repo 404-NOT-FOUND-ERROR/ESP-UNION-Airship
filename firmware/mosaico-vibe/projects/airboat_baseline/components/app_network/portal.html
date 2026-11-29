@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirBoat · 连接 Wi-Fi</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#20201e;background:#f6f6f3;font-synthesis:none;--accent:#ff4c01}
+*{box-sizing:border-box}body{margin:0;padding:7vh 22px 40px}.wrap{max-width:440px;margin:auto;animation:arrive .5s ease-out}small{font-size:11px;letter-spacing:.14em;color:#73736c}h1{font-size:34px;line-height:1.2;margin:22px 0 14px;letter-spacing:-.04em}p{color:#717169;line-height:1.65;font-size:14px}.intro{max-width:32em}form{margin-top:30px;padding:24px;background:#fff;border-radius:24px;box-shadow:0 14px 60px #00000006}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-head h2{font-size:16px;margin:0}.section-head button{width:auto;background:transparent;color:var(--accent);padding:8px 0 8px 14px;margin:0;font-size:13px}.networks{display:grid;gap:7px;margin:15px 0}.network{width:100%;margin:0;display:flex;align-items:center;text-align:left;gap:11px;padding:14px 12px;border:1px solid transparent;background:#f7f7f4;color:#272724;border-radius:13px;transition:background .2s,border-color .2s,transform .2s}.network[aria-pressed=true]{border-color:var(--accent);background:#fff5ee}.network:disabled{opacity:.52}.network .name{flex:1;overflow-wrap:anywhere;font-size:14px}.network .hint{font-size:10px;color:#83837a;margin-top:3px;display:block}.dot{width:15px;height:15px;border:1.5px solid #c5c5bc;border-radius:50%;flex:none}.network[aria-pressed=true] .dot{border:4px solid var(--accent)}.signal{display:flex;align-items:flex-end;gap:2px;height:15px;flex:none}.signal i{display:block;width:3px;background:#dfdfd8;border-radius:2px}.signal i:nth-child(1){height:5px}.signal i:nth-child(2){height:9px}.signal i:nth-child(3){height:13px}.signal i.on{background:#81817a}.scan-state{font-size:12px;min-height:20px;margin:12px 0;color:#828279}.scan-state.loading:before{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-right:8px;animation:breathe 1.3s ease-in-out infinite}details{border-top:1px solid #efefea;margin-top:18px;padding-top:16px}summary{font-size:13px;color:#77776e;cursor:pointer}label{display:block;font-size:13px;margin:22px 0 9px}input{font:inherit;width:100%;min-width:0;padding:13px;border:1px solid #deded6;border-radius:11px;background:#fafaf8;outline-color:var(--accent);font-size:15px}.password-wrap{display:flex;position:relative}.password-wrap input{padding-right:66px}.password-wrap button{position:absolute;right:7px;top:4px;padding:9px;width:auto;margin:0;background:transparent;color:#7d7d73;font-size:12px}button{font:inherit;border:0;border-radius:12px;padding:15px;background:var(--accent);color:white;width:100%;margin-top:22px;cursor:pointer;transition:transform .18s,opacity .18s}button:active{transform:scale(.98)}button:disabled{opacity:.55;cursor:default}button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#selected{font-size:12px;color:#77776e;margin:15px 0 -7px;overflow-wrap:anywhere}#result{min-height:24px;font-size:13px;margin:14px 0 0}.foot{font-size:12px;margin:23px 8px 0}.success{color:#347b46!important}@keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@keyframes breathe{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <small>MOSAICO / AIRBOAT</small>
+  <h1>让伙伴连上网络。</h1>
+  <p class="intro">选好家里的 Wi-Fi，输入密码。连接完成后，在 Mosaico 查看小智绑定码。</p>
+  <form id="form" novalidate>
+    <div class="section-head"><h2>选择 Wi-Fi</h2><button id="refresh" type="button">重新扫描</button></div>
+    <p id="scan-state" class="scan-state loading" role="status" aria-live="polite">正在寻找附近的网络…</p>
+    <div id="networks" class="networks" aria-label="附近的 Wi-Fi"></div>
+    <details id="manual"><summary>手动输入或隐藏网络</summary>
+      <label for="ssid">Wi-Fi 名称</label><input id="ssid" maxlength="32" autocomplete="off" placeholder="与你的路由器名称一致">
+    </details>
+    <p id="selected">点击上方网络，或手动输入名称。</p>
+    <label for="password">Wi-Fi 密码</label>
+    <div class="password-wrap"><input id="password" type="password" maxlength="64" autocomplete="off" placeholder="输入 Wi-Fi 密码"><button id="reveal" type="button" aria-label="显示密码" aria-pressed="false">显示</button></div>
+    <button id="submit" disabled>连接 Wi-Fi</button>
+    <p id="result" role="status" aria-live="polite"></p>
+  </form>
+  <p class="foot">选择 2.4 GHz 网络。配网信息保存在这台 Mosaico 上。</p>
+</main>
+<script>
+'use strict';
+const nonce='__AIRBOAT_NONCE__';
+const $=selector=>document.querySelector(selector);
+const form=$('#form'),ssid=$('#ssid'),password=$('#password'),list=$('#networks');
+const submit=$('#submit'),refresh=$('#refresh'),scanState=$('#scan-state'),result=$('#result');
+let generation=-1,scanTimer,statusTimer,busy=false,pending=false,refreshing=false,scanDeadline=0,scanEpoch=0,statusEpoch=0,statusActive=false;
+function selection(){
+  $('#selected').textContent=ssid.value ? '将连接 '+ssid.value : '点击上方网络，或手动输入名称。';
+  submit.disabled=busy || !ssid.value;
+  for(const button of list.children)button.setAttribute('aria-pressed',String(button.dataset.ssid===ssid.value));
+}
+function render(networks){
+  list.replaceChildren();
+  for(const network of networks){
+    const button=document.createElement('button');button.type='button';button.className='network';
+    button.dataset.ssid=network.ssid;button.dataset.supported=String(network.supported);button.setAttribute('aria-pressed',String(network.ssid===ssid.value));
+    button.disabled=!network.supported;
+    const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
+    const name=document.createElement('span');name.className='name';name.textContent=network.ssid;
+    const hint=document.createElement('span');hint.className='hint';
+    hint.textContent=!network.supported ? '请选择家用网络' : network.secure ? '需要密码' : '开放网络';name.append(hint);
+    const signal=document.createElement('span');signal.className='signal';signal.setAttribute('aria-hidden','true');
+    const strength=network.rssi>=-60 ? 3 : network.rssi>=-75 ? 2 : 1;
+    for(let i=0;i<3;i++){const bar=document.createElement('i');if(i<strength)bar.className='on';signal.append(bar);}
+    button.append(dot,name,signal);
+    button.onclick=()=>{if(busy)return;ssid.value=network.ssid;password.value='';password.placeholder=network.secure ? '输入 Wi-Fi 密码' : '开放网络，留空即可';selection();password.focus();};
+    list.append(button);
+  }
+}
+async function request(path,options={}){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+  try{
+    const response=await fetch(path,{cache:'no-store',...options,signal:controller.signal});
+    if(!response.ok)throw Error(String(response.status));
+    return await response.json();
+  }finally{clearTimeout(timer);}
+}
+async function pollScan(epoch){
+  if(epoch!==scanEpoch)return;
+  try{
+    const scan=await request('/networks');
+    if(epoch!==scanEpoch)return;
+    if(scan.generation!==generation){generation=scan.generation;render(scan.networks);}
+    const waiting=scan.scanning || (refreshing && scan.generation===0);
+    if(waiting && Date.now()<scanDeadline){scanTimer=setTimeout(()=>pollScan(epoch),700);return;}
+    refreshing=false;refresh.disabled=busy;scanState.className='scan-state';
+    scanState.textContent=waiting ? '扫描较慢，可重新扫描或手动输入。' : scan.error ? '可重新扫描，也可以手动输入网络名称。' :
+      scan.networks.length ? '找到 '+scan.networks.length+' 个网络，按信号强度排列。' : '暂未找到网络，可重新扫描或手动输入。';
+  }catch(error){
+    if(epoch!==scanEpoch)return;
+    refreshing=false;refresh.disabled=busy;scanState.className='scan-state';
+    scanState.textContent='连接 AirBoat 热点后，点“重新扫描”。';
+  }
+}
+async function scan(){
+  if(busy || refreshing)return;
+  clearTimeout(scanTimer);refreshing=true;refresh.disabled=true;
+  const epoch=++scanEpoch;scanDeadline=Date.now()+15000;
+  scanState.className='scan-state loading';scanState.textContent='正在寻找附近的网络…';
+  try{
+    await request('/scan',{method:'POST',headers:{'X-AirBoat-Setup':nonce}});
+    scanTimer=setTimeout(()=>pollScan(epoch),300);
+  }catch(error){refreshing=false;refresh.disabled=false;scanState.className='scan-state';scanState.textContent='请连上 AirBoat 热点，刷新本页面。';}
+}
+function setBusy(value){busy=value;ssid.disabled=value;password.disabled=value;refresh.disabled=value||refreshing;for(const button of list.children)button.disabled=value || button.dataset.supported!=='true';selection();}
+async function pollStatus(epoch){
+  if(epoch!==statusEpoch || !pending || statusActive)return;
+  statusActive=true;
+  try{
+    const state=await request('/status');
+    if(epoch!==statusEpoch)return;
+    if(state.online){pending=false;result.className='success';result.textContent='已连上 Wi-Fi。回到 Mosaico 查看小智绑定码；手机可切回原网络。';setBusy(false);return;}
+    if(state.state===4 || state.state===5){
+      result.textContent=state.error===201 ? '暂未找到该网络，请核对名称，或重新选择。' : '暂未连上，请核对密码后再试。';
+      pending=false;setBusy(false);return;
+    }
+    result.textContent='正在连接 Wi-Fi… 请看 Mosaico，连接完成后会显示绑定码。';
+    statusTimer=setTimeout(()=>pollStatus(epoch),1000);
+  }catch(error){if(epoch===statusEpoch){pending=false;setBusy(false);result.textContent='热点可能已在连接成功后关闭，请看 Mosaico。继续配网可重新连接 AirBoat 热点。';}}
+  finally{statusActive=false;}
+}
+form.onsubmit=async event=>{
+  event.preventDefault();if(busy)return;
+  const ssidBytes=new TextEncoder().encode(ssid.value).length;
+  const passBytes=new TextEncoder().encode(password.value).length;
+  if(!ssidBytes || ssidBytes>32){$('#manual').open=true;ssid.focus();result.textContent='请填写完整的 Wi-Fi 名称，最多 32 字节。';return;}
+  if(passBytes!==0 && (passBytes<8 || passBytes>64 || (passBytes===64 && !/^[0-9a-f]{64}$/i.test(password.value)))){
+    password.focus();result.textContent='请输入 8–63 字节密码；开放网络留空。';return;
+  }
+  clearTimeout(scanTimer);clearTimeout(statusTimer);++scanEpoch;const epoch=++statusEpoch;refreshing=false;
+  setBusy(true);result.className='';result.textContent='正在发送…';
+  try{
+    await request('/configure',{method:'POST',headers:{'Content-Type':'application/json','X-AirBoat-Setup':nonce},
+      body:JSON.stringify({ssid:ssid.value,password:password.value})});
+    password.value='';pending=true;statusTimer=setTimeout(()=>pollStatus(epoch),700);
+  }catch(error){setBusy(false);result.textContent='请保持连接 AirBoat 热点，刷新页面后重试。';}
+};
+ssid.oninput=selection;
+$('#reveal').onclick=()=>{const visible=password.type==='password';password.type=visible?'text':'password';$('#reveal').textContent=visible?'隐藏':'显示';$('#reveal').setAttribute('aria-pressed',String(visible));$('#reveal').setAttribute('aria-label',visible?'隐藏密码':'显示密码');};
+refresh.onclick=scan;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && pending && !statusActive){clearTimeout(statusTimer);pollStatus(statusEpoch);}});
+scan();
+</script>
+</body>
+</html>

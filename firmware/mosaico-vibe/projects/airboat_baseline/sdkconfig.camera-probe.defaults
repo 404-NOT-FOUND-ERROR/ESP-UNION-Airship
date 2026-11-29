@@ -1,0 +1,3 @@
+# Dedicated P1 camera/person-detection probe. The normal AirBoat profile stays unchanged.
+CONFIG_AIRBOAT_CAMERA_PROBE=y
+# CONFIG_AIRBOAT_PERSON_PROBE is not set

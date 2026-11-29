@@ -1,0 +1,5 @@
+if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    include("${CMAKE_CURRENT_LIST_DIR}/embed.cmake")
+    airboat_embed_expressions(asset_source)
+endif()
+idf_component_register(SRCS "${CMAKE_CURRENT_BINARY_DIR}/airboat_expression_assets.c" INCLUDE_DIRS "include")

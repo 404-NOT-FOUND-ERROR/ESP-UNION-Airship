@@ -1,0 +1,27 @@
+dependencies:
+  idf: ">=6.2"
+  esp-mosaico-bsp:
+    version: "*"
+    override_path: "../../../submodule/esp-mosaico-bsp/components/esp-mosaico-bsp"
+  esp_iris:
+    version: "*"
+    override_path: "../../../submodule/esp-mosaico-utils/ESP-Iris/components/esp_iris"
+  espressif/esp-gsp: "==1.5.1"
+  espressif/dl_fft: ">=0.8.0"
+  # Pinned S31 audit overlay; exact ESP-DL compatibility patch is recorded in W1A.
+  espressif/esp-sr:
+    version: "==2.6.2"
+    override_path: "../../../../../research/concept/20261116-wake-word-audit/esp-sr"
+  espressif/esp-dl:
+    version: "==3.3.15"
+    override_path: "../../../../../research/concept/20261109-person-follow-p0/esp-dl-512ed0b/esp-dl"
+  pedestrian_detect:
+    version: "==0.3.3"
+    override_path: "../../../../../research/concept/20261109-person-follow-p0/esp-dl-512ed0b/models/pedestrian_detect"
+  mosaico_module_camera:
+    version: "*"
+    override_path: "../../../submodule/esp-mosaico-bsp/components/mosaico_module_camera"
+  # The BSP display adapter uses headers deprecated by LVGL 9.6.
+  lvgl/lvgl: "==9.5.0"
+  espressif/esp_websocket_client: "==1.6.1"
+  espressif/mcp-c-sdk: "==2.0.1"

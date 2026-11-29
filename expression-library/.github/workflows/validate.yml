@@ -1,0 +1,30 @@
+name: Validate expression library
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install "Pillow>=11,<14" "numpy>=2,<3" "scipy>=1.14,<2"
+      - run: python tests/validate_release.py
+      - run: cc -std=c11 -Wall -Wextra -Werror tests/listen-overlay.c -o /tmp/listen-overlay-test && /tmp/listen-overlay-test > /tmp/listen-native.json
+      - run: node tests/transition-motion.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/transition-studio.cjs
+      - run: node tests/complete-workbench.cjs
+      - run: node tests/optimized-workbench.cjs
+      - run: node tests/contour-review.cjs
+      - run: python tests/square-pop-art.py
+      - run: node tests/square-pop.cjs
+      - run: node tests/listen-overlay-browser.cjs
+        env:
+          LISTEN_OVERLAY_NATIVE_JSON: /tmp/listen-native.json

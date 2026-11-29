@@ -1,0 +1,152 @@
+--- a/components/app_network/network_csi.c
++++ b/components/app_network/network_csi.c
+@@ -2,6 +2,7 @@
+ #include "network_internal.h"
+ #if CONFIG_ESP_WIFI_CSI_ENABLED
+ #include "app_csi_s31.h"
++#include "app_csi_diag.h"
+ #include "esp_app_desc.h"
+ #include "esp_heap_caps.h"
+ #include "esp_log.h"
+@@ -24,6 +25,7 @@
+     app_csi_probe_t *probe;
+     app_csi_frame_t *frames;
+     app_csi_snapshot_t initial, final;
++    app_csi_diag_view_t diag_initial, diag_final;
+     app_csi_source_t source;
+     app_network_csi_status_t view;
+     app_network_csi_observe_t observe;
+@@ -36,13 +38,33 @@
+ /* The opaque SDK context is a registration nonce, never an address. A late
+  * callback cannot acquire a new registration or dereference freed storage. */
+ static atomic_uint admitted, callbacks;
++/* Process-lifetime storage survives callbacks from an older registration.
++ * Per-run counters are snapshot differences; length extrema span this context. */
++static app_csi_diag_t receiver_diag;
++_Static_assert(APP_CSI_DIAG_PAYLOAD_MAX == APP_CSI_PAYLOAD_MAX, "payload bounds differ");
++
++static app_csi_diag_view_t diag_difference(const app_csi_diag_view_t *a,
++    const app_csi_diag_view_t *b)
++{
++    app_csi_diag_view_t v=*b;
++#define DELTA(f) v.f=b->f-a->f
++    DELTA(callbacks); DELTA(admitted); DELTA(gate_closed); DELTA(null_info);
++    DELTA(rx_error); DELTA(empty_payload); DELTA(oversize);
++    DELTA(format_zero); DELTA(format_other); DELTA(status_requests);
++#undef DELTA
++    return v;
++}
+ static unsigned next_nonce; /* Single network owner, including across restarts. */
+ static struct network_csi *callback_owner;
+ 
+ static void received(void *context, wifi_csi_info_t *info)
+ {
+     atomic_fetch_add(&callbacks,1U);
+-    if (context && (unsigned)(uintptr_t)context == atomic_load(&admitted)) {
++    const bool allowed=context && (unsigned)(uintptr_t)context==atomic_load(&admitted);
++    app_csi_diag_receive(&receiver_diag,allowed,info!=NULL,
++        info ? info->rx_ctrl.rx_state : 0,info && info->buf,
++        info ? info->len : 0,info ? info->rx_ctrl.cur_bb_format : 0);
++    if (allowed) {
+         struct network_csi *c=callback_owner;
+         (void)app_csi_s31_offer(c->probe,c->core_run,info,(uint64_t)esp_timer_get_time());
+     }
+@@ -146,6 +168,7 @@
+             (unsigned)actual.acquire_csi_beamformed,(unsigned)actual.acquire_csi_he_stbc_mode);
+         goto failed;
+     }
++    app_csi_diag_read(&receiver_diag,&c->diag_initial);
+     const uint32_t nonce=++next_nonce;
+     error=esp_wifi_set_csi_rx_cb(received,(void *)(uintptr_t)nonce);
+     if (error!=ESP_OK) goto failed;
+@@ -266,6 +289,8 @@
+         if (disable(c) && app_csi_probe_stop(c->probe)) {
+             drain(c);
+             if (app_csi_probe_read(c->probe,&c->final)) {
++                app_csi_diag_read(&receiver_diag,&c->diag_final);
++                c->view.diagnostics=diag_difference(&c->diag_initial,&c->diag_final);
+                 c->view.state=APP_NETWORK_CSI_FROZEN;
+                 c->view.exportable=true;
+                 ESP_LOGI(TAG,"stop run=%" PRIu32 " reason=%s frames=%" PRIu32,
+@@ -309,7 +334,14 @@
+         (state==APP_NETWORK_CSI_ACTIVE || state==APP_NETWORK_CSI_PENDING)) {
+         c->want_stop=true;
+     } else if (action!=APP_NETWORK_CSI_READ) ok=false;
++    if (action==APP_NETWORK_CSI_READ && c->view.state==APP_NETWORK_CSI_ACTIVE)
++        app_csi_diag_status_request(&receiver_diag);
+     *out=c->view;
++    if (c->view.state==APP_NETWORK_CSI_ACTIVE || c->view.state==APP_NETWORK_CSI_STOPPING) {
++        app_csi_diag_view_t current;
++        app_csi_diag_read(&receiver_diag,&current);
++        out->diagnostics=diag_difference(&c->diag_initial,&current);
++    }
+     xSemaphoreGive(c->lock);
+     return ok;
+ }
+@@ -339,6 +371,7 @@
+     const app_csi_source_t source=c->source;
+     const uint64_t start_us=c->start_us;
+     const bool simulated=c->simulated;
++    const app_csi_diag_view_t diagnostics=c->view.diagnostics;
+     const char *reason=c->view.reason;
+     initial=c->initial; final=c->final;
+     const unsigned lines=cursor<count+1U ? 2U : 1U;
+@@ -371,6 +404,15 @@
+                 reason,count,accepted,final.queued,accepted-count-final.queued,final.full_drops-initial.full_drops,
+                 final.contended_drops-initial.contended_drops,final.source_drops-initial.source_drops,
+                 final.invalid_drops-initial.invalid_drops,final.old_run_drops-initial.old_run_drops);
++            if (n<=1 || (size_t)n>=room) return 0;
++            n-=2; /* Replace final brace/newline with an additional field. */
++            const int prefix=snprintf(line+n,room-(size_t)n,",\"diagnostics\":");
++            if (prefix<0 || (size_t)prefix>=room-(size_t)n) return 0;
++            n+=prefix;
++            const size_t extra=app_csi_diag_json(&diagnostics,line+n,room-(size_t)n);
++            if (!extra || (size_t)n+extra+3U>room) return 0;
++            n+=(int)extra;
++            line[n++]='}'; line[n++]='\n'; line[n]='\0';
+         } else {
+             const size_t bytes=app_csi_frame_json(&frames[i],simulated,line,room);
+             if (!bytes || bytes+1U>=room) return 0;
+--- a/components/app_network/include/app_network_csi.h
++++ b/components/app_network/include/app_network_csi.h
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: Apache-2.0
+ #pragma once
+ #include "app_network.h"
++#include "app_csi_diag.h"
+ #include <stddef.h>
+ 
+ typedef enum {
+@@ -18,6 +19,7 @@
+     int32_t error;
+     const char *reason;
+     bool available, exportable;
++    app_csi_diag_view_t diagnostics;
+ } app_network_csi_status_t;
+ typedef struct {
+     uint64_t at_us;
+--- a/components/app_network/CMakeLists.txt
++++ b/components/app_network/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ idf_component_register(SRCS "app_network.c" "network_policy.c" "network_portal.c" "network_scan.c" "network_link.c" "network_csi.c"
+     INCLUDE_DIRS "include" PRIV_INCLUDE_DIRS "private"
+-    REQUIRES esp_netif esp_event esp_wifi esp_http_server nvs_flash esp_timer lwip
++    REQUIRES esp_netif esp_event esp_wifi esp_http_server nvs_flash esp_timer lwip app_csi_runtime
+     PRIV_REQUIRES esp_hw_support esp_app_format cjson app_csi_probe
+     EMBED_TXTFILES "portal.html")
+--- a/components/app_remote/remote_protocol.c
++++ b/components/app_remote/remote_protocol.c
+@@ -268,6 +268,13 @@
+             v.available ? "true" : "false",(unsigned long)v.run,(unsigned long)v.count,
+             (unsigned long)v.limit,(unsigned long)v.remaining_ms,v.label,phase[v.state],
+             v.exportable ? "true" : "false",(long)v.error,v.reason);
++        /* Compact counters fit the existing reply; full details stay in JSONL. */
++        const size_t used=strlen(response);
++        if (used<2 || used+128U>=capacity) return 500;
++        snprintf(response+used-2,capacity-used+2,
++            ",\"rx_callbacks\":%lu,\"rx_admitted\":%lu,\"status_requests\":%lu}}",
++            (unsigned long)v.diagnostics.callbacks,(unsigned long)v.diagnostics.admitted,
++            (unsigned long)v.diagnostics.status_requests);
+         return 200;
+     }
+ #endif

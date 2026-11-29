@@ -1,0 +1,242 @@
+.p1-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  background: #555e74;
+  border-bottom: 1px solid #ffffff3b;
+  font-size: 12px;
+}
+.p1-toolbar > div { display: flex; align-items: center; gap: 10px; }
+.p1-toolbar button { padding: 9px 0; color: #fff; }
+.p1-source { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.p1-source i { width: 7px; height: 7px; border-radius: 50%; background: #e1dfea; }
+.p1-is-live .p1-source i { background: #adff41; box-shadow: 0 0 10px #adff4166; }
+.p1-scene { flex: 0 0 auto; padding-top: 2px; }
+.p1-detail { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.p1-detail h2 { margin: 0 0 5px; font-size: clamp(20px, 2.3vw, 34px); font-weight: 550; }
+.p1-description { margin: 0; font-size: 13px; line-height: 1.5; }
+.p1-start { min-width: 100px; min-height: 44px; padding: 8px 12px; background: #f5f4fa; color: #444e64; text-align: left; }
+.p1-start span { float: right; }
+.p1-start:disabled { opacity: .6; }
+.p1-scenes { display: flex; gap: 8px; margin-bottom: 10px; }
+.p1-scenes button { border: 1px solid #ffffff58; padding: 7px 10px; color: #fff; font-size: 12px; }
+.p1-scenes button[aria-pressed="true"] { background: #f5f4fa; color: #444e64; }
+.p1-feedback { margin: 5px 0 0; font-size: 12px; line-height: 1.4; }
+.p1-feedback:empty { display: none; }
+.p1-photo { display: flex; align-items: center; gap: 12px; font-size: 12px; margin-top: 7px; }
+.p1-photo button { border: 1px solid #fff8; padding: 8px 10px; }
+.p1-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px, 3vw, 26px);
+  overflow: auto;
+  background: #545c70;
+  color: #fff;
+  border: 1px solid #ffffff60;
+  box-shadow: 0 24px 70px #1d223c88;
+}
+.p1-dialog::backdrop { background: #222a3e9c; backdrop-filter: blur(7px); }
+.p1-dialog > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.p1-dialog h2 { margin: 0; font-size: 22px; }
+.p1-dialog p { line-height: 1.55; }
+.p1-dialog > header button { min-width: 44px; min-height: 44px; font-size: 26px; }
+.p1-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.p1-pair input { max-width: 10ch; min-height: 44px; padding: 5px; font-size: 20px; }
+.p1-pair button, .p1-dev-options > * { padding: 10px 12px; border: 1px solid #fff7; color: inherit; }
+.p1-dev-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.p1-anatomy { margin: 0; border: 1px solid #a2aabd; background: #424b60; }
+.p1-anatomy figcaption { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #ffffff30; font-size: 13px; }
+.p1-board [data-group] { opacity: .72; transition: opacity .3s ease, filter .3s ease; }
+.p1-board [data-group="bench"] { opacity: 1; }
+.p1-assembly .rig-selected { opacity: 1; filter: brightness(1.18); }
+.p1-assembly .rig-live { opacity: 1; filter: brightness(1.35) drop-shadow(0 0 3px #caee9175); }
+.p1-assembly .rig-flowing { --flow: #aaffcb; opacity: 1; filter: none; }
+.p1-assembly .rig-flowing[data-kind="power"] { --flow: #ffcc8b; }
+.p1-assembly .rig-flowing .iso-line { opacity: 0; }
+.p1-assembly .rig-flowing .rig-flow-track,
+.p1-assembly .rig-flowing .rig-flow-dash,
+.p1-assembly .rig-flowing .rig-flow-arrow {
+  display: inline;
+  fill: none;
+  stroke: var(--flow);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.rig-flow-arrow { display: none; }
+.rig-flowing .rig-flow-track { stroke-width: 4.5; opacity: .18; }
+.rig-flowing .rig-flow-dash { stroke-width: 2; stroke-dasharray: 5 6; animation: p1-signal-flow .55s linear infinite; }
+.rig-flowing .rig-flow-arrow { stroke-width: 1.65; }
+.p1-route-active .rig-signal:not(.rig-flowing) { opacity: .42; }
+@keyframes p1-signal-flow { to { stroke-dashoffset: -11; } }
+.p1-part-detail { padding: 12px; }
+.p1-part-detail p { font-size: 13px; margin: 5px 0 0; }
+.p1-part-detail strong { font-size: 13px; }
+.p1-toolbar [hidden], .p1-scene [hidden], .p1-dialog [hidden] { display: none !important; }
+.experience .scene-tabs button, .experience .media-controls button,
+.experience .p1-toolbar button, .p1-scenes button { min-height: 44px; }
+.experience .p1-toolbar button { padding-inline: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .p1-assembly [data-group] { transition: none; }
+  .p1-assembly .rig-flowing .rig-flow-dash { animation: none; }
+  .p1-callouts .p1-callout { animation: none; }
+}
+
+.experience .site-header { display: none; }
+.experience .hero { top: 0; width: 30%; height: 100svh; }
+.experience .moments {
+  inset: 0 0 0 30%;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(12px, 2vh, 24px);
+  padding: clamp(12px, 3vh, 28px);
+  overflow: auto;
+  background: #747e8a;
+  color: #fff;
+}
+.experience.metal-theme .expression-layer {
+  display: grid;
+  grid-template-rows: auto auto minmax(150px, 1fr) minmax(125px, .68fr) auto;
+  gap: clamp(8px, 1.6vh, 17px);
+  padding: clamp(12px, 3vh, 28px);
+  color: #fff;
+  background: linear-gradient(165deg, #52616b, #424d5b);
+}
+.experience.metal-theme .expression-layer[hidden] { display: none; }
+.experience.metal-theme .hero .p1-identity h1 { position: static; margin: 0; font-size: 42px; font-weight: 610; line-height: 1; letter-spacing: 0; }
+.p1-identity h1 span { font: 650 16px/1 "Segoe UI", sans-serif; white-space: nowrap; }
+.p1-identity p { margin: .55em 0 0; color: #f0f2f9; font-size: 15px; }
+.p1-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 6px; border-top: 1px solid #ffffff38; }
+.p1-actions button { min-height: 44px; padding: 0 3px; color: #f5f7fa; font-size: 12px; }
+.p1-actions .developer-status { order: 1; width: 100%; }
+.p1-actions .developer-status:empty { display: none; }
+.p1-toolbar { padding: 0; border: 0; background: transparent; min-height: 44px; }
+.p1-toolbar button { border: 1px solid #e4e8fb64; border-radius: 5px; }
+.p1-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #fff8;
+  border-radius: 8px;
+  background: #b1fb14;
+  container-type: size;
+}
+.p1-face canvas { display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+.p1-face label { position: absolute; bottom: 7px; right: 8px; padding-left: 8px; border-radius: 5px; background: #151a2bdc; color: #fff; font-size: 11px; }
+.p1-face select { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
+.p1-face option { background: #333a4e; }
+.p1-speech { min-height: 0; overflow: auto; border-top: 1px solid #ffffff5e; }
+.p1-speech header, .p1-anatomy figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.p1-speech header { padding-top: 12px; }
+.p1-speech h2, .p1-graph h2, .p1-anatomy h2 { margin: 0; font: 650 clamp(15px, 1.5vw, 22px)/1.15 "Segoe UI", "Microsoft YaHei", sans-serif; letter-spacing: 0; }
+.p1-speech-state, .p1-hardware-state { color: #eff3fe; font-size: 11px; white-space: nowrap; }
+.p1-speech dl { margin: 0; }
+.p1-speech dl div { padding: 8px 0; border-bottom: 1px solid #ffffff38; }
+.p1-speech dt { color: #e0e8fa; font-size: 11px; }
+.p1-speech dd { margin: 3px 0 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.p1-showcase, .p1-telemetry { min-width: 0; display: grid; gap: clamp(8px, 1.6vh, 17px); }
+.p1-showcase { grid-template-rows: auto minmax(200px, 1fr) auto; }
+.p1-telemetry { grid-template-rows: minmax(165px, .86fr) minmax(283px, 1.14fr); }
+.experience .moments .scene-tabs { margin: 0; width: 100%; overflow: visible; }
+.experience .scene-tabs button { min-width: 0; flex: 1; font-size: 13px; padding: 0 5px; text-align: center; letter-spacing: 0; }
+.experience .scene-tabs button[aria-selected="true"] { background: #ecedf5; color: #384258; }
+.p1-media { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.experience .scene-stage {
+  height: 100%;
+  min-height: 0;
+  border-radius: 8px;
+  isolation: isolate;
+  background: #27313a;
+}
+.experience .scene-stage video { object-fit: cover; }
+.experience .scene-vignette { background: linear-gradient(0deg, #19222bd9, transparent 28%); }
+.experience .scene-stage:not(.has-video) .scene-pet { width: 47%; left: 27%; top: 32%; }
+.experience .scene-stage .scene-stamp {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  inset: 12px 12px auto;
+  font: 600 12px/1.3 "Segoe UI", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.scene-stamp #scene-number { display: none; }
+.scene-stamp span { padding: 6px 8px; background: #25303ad9; border-radius: 4px; }
+.experience .media-controls { bottom: 10px; inset-inline: 10px; z-index: 3; gap: 4px; justify-content: space-between; font: 600 12px/1.3 "Segoe UI", "Microsoft YaHei", sans-serif; }
+.experience .scene-stage:not(.has-video) .media-controls { justify-content: center; }
+.experience .scene-stage:not(.has-video) :is(#play-toggle, #mute-toggle), .experience .media-rule { display: none; }
+.experience .media-controls button { padding: 0 8px; color: #fff; }
+.experience .scene-stage:not(.has-video) #video-toggle { background: #f3f4ed; color: #293440; padding-inline: 16px; border-radius: 5px; }
+.experience .p1-media .media-message { margin: 5px 0 0; min-height: 0; opacity: 1; font-size: 12px; }
+.p1-media .media-message:empty { display: none; }
+.p1-detail { min-height: 46px; }
+.p1-detail h2 { font-size: 21px; line-height: 1.2; letter-spacing: 0; }
+.p1-description { color: #f1f3fa; font-size: 13px; }
+.p1-start { min-width: 78px; border-radius: 5px; }
+.p1-scenes { margin-bottom: 4px; }
+.p1-scenes button { min-height: 44px; border-radius: 5px; }
+.p1-graph, .p1-anatomy {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 9px 10px;
+  border: 1px solid #d7def05c;
+  border-radius: 8px;
+  background: #3c465d;
+}
+.p1-graph { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 7px; }
+.p1-graph-stage { position: relative; min-height: 0; overflow: hidden; border-radius: 5px; }
+.p1-anatomy {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 5px;
+  background: #374654;
+}
+.p1-anatomy figcaption { padding: 0; border: 0; }
+.p1-assembly { position: relative; min-height: 0; overflow: hidden; isolation: isolate; border-radius: 4px; }
+.p1-board, .p1-leaders, .p1-callouts { position: absolute; inset: 0; }
+.p1-board svg, .p1-leaders { display: block; width: 100%; height: 100%; }
+.p1-assembly .iso { --anatomy-paper: transparent !important; }
+.p1-leaders, .p1-callouts { pointer-events: none; }
+.p1-leaders polyline { fill: none; stroke: #c7d9dc; stroke-width: 1; stroke-linejoin: round; }
+.p1-leaders circle { fill: #e5efed; stroke: #2a424d; stroke-width: 1; }
+.p1-leaders.is-live polyline { stroke: #c8ee9e; }
+.p1-leaders.is-live circle { fill: #dcf6b8; }
+.p1-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-height: 32px;
+  padding: 3px 4px;
+  background: #23333deb;
+  border: 1px solid #96b0b173;
+  border-radius: 4px;
+  color: #f3f7f4;
+  font: 11px/1.12 "Segoe UI", "Microsoft YaHei", sans-serif;
+  animation: p1-callout-in 220ms var(--arrival) both;
+}
+.p1-callout span { color: #cbdad9; }
+@keyframes p1-callout-in { from { opacity: 0; } to { opacity: 1; } }
+.p1-part-detail { min-height: 50px; padding: 4px 0 0; border-top: 1px solid #edf1fa43; }
+.p1-part-detail strong, .p1-part-detail p { font-size: 11px; }
+.p1-part-detail p { margin: 0; color: #e0e6f7; line-height: 1.35; }
+@media (orientation: landscape) and (max-width: 900px) {
+  .experience .hero { width: 28%; }
+  .experience .moments { left: 28%; }
+  .experience.metal-theme .hero .p1-identity h1 { font-size: 32px; }
+  .p1-identity h1 span { font-size: 13px; }
+  .p1-detail { gap: 8px; }
+}
+@media (orientation: portrait) {
+  .experience .hero { width: 100%; height: 46svh; }
+  .experience .moments { inset: 46svh 0 0; grid-template-columns: minmax(0, 1fr); }
+  .experience.metal-theme .expression-layer { grid-template-rows: auto auto minmax(65px, 1fr) minmax(48px, .65fr) auto; }
+}

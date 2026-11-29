@@ -1,0 +1,29 @@
+{
+  "schema": "airboat.csi.candidate.v1",
+  "base_commit": "f1a41e6516a628330bdd21ba3dbc8b31816a5efd",
+  "sdk_commit": "7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe",
+  "mode": "isolated-source-overlay",
+  "device_operations": false,
+  "files": [
+    {
+      "path": "components/app_network/network_csi.c",
+      "base_sha256": "7d3a607655989e2d5bb782b117473c8dd9946e8cab91253d02274d03b9b86129",
+      "candidate_sha256": "1152026471e7d6f022fcb31fe9b898593a4cac68057caf1e6e4bb2a3938803b7"
+    },
+    {
+      "path": "components/app_network/include/app_network_csi.h",
+      "base_sha256": "4df23346074f22111dbfe1658bf8226ca5bfb0b554967137ad1c0e3314c487e0",
+      "candidate_sha256": "2e87c51089d24e8bbf86d19d3337b78f851b0bdd694f6d3b9bb35f76db5904e8"
+    },
+    {
+      "path": "components/app_network/CMakeLists.txt",
+      "base_sha256": "93c9115ffc5f5b256ce00f79e1674ea6f3d1abc0b53e6e404648f73f5775ed55",
+      "candidate_sha256": "75d921d51bacf073b6be1cc58197cf59cc3fc681cddcb9eb1cb4a01211c3305d"
+    },
+    {
+      "path": "components/app_remote/remote_protocol.c",
+      "base_sha256": "a61188ffea91d6ae1d271ea24f4770a2f295438bc882c4d66c03f7372c60b715",
+      "candidate_sha256": "0aa0d2dd25b2c2cb586866c636d21300a2710c9bf0b8aa3a37fce203432d2bae"
+    }
+  ]
+}

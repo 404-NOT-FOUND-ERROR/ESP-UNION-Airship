@@ -1,0 +1,2 @@
+# Dedicated P0 target probe profile. Keep the normal AirBoat baseline unchanged.
+CONFIG_AIRBOAT_PERSON_PROBE=y

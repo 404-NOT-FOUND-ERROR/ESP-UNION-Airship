@@ -1,0 +1,4 @@
+# On-demand camera page; separate from the P1A boot probe.
+CONFIG_AIRBOAT_CAMERA_PREVIEW=y
+# CONFIG_AIRBOAT_CAMERA_PROBE is not set
+# CONFIG_AIRBOAT_PERSON_PROBE is not set

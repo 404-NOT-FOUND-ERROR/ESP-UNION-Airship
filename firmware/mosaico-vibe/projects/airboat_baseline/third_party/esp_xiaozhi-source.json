@@ -1,0 +1,196 @@
+{
+  "version": "0.1.3~1",
+  "upstream_commit": "12ba34b0d5db3f6811f80c2de2dd292ddc29ef1b",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "upstream_sha256": "bd18b380895ca013a704d43695e17c3f1adb2b5de9e4801e2289ad4b57566f09",
+      "vendored_sha256": "bd18b380895ca013a704d43695e17c3f1adb2b5de9e4801e2289ad4b57566f09"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "upstream_sha256": "6f12cd36fa3e569d22f5f1875f1f9a8430691aaf71b4ff34fd89ce3c19ca21bc",
+      "vendored_sha256": "6f12cd36fa3e569d22f5f1875f1f9a8430691aaf71b4ff34fd89ce3c19ca21bc"
+    },
+    {
+      "path": "idf_component.yml",
+      "upstream_sha256": "794f9b5ad2b2589eea63a9d7367bb3c9dae919e75dc6f78b3ccca56507440036",
+      "vendored_sha256": "794f9b5ad2b2589eea63a9d7367bb3c9dae919e75dc6f78b3ccca56507440036"
+    },
+    {
+      "path": "include/esp_xiaozhi_camera.h",
+      "upstream_sha256": "00eb2e8f7a6925dba3de4c7f90507a00a491719d8d98a91992cd78c02f0d3ba5",
+      "vendored_sha256": "8bde7a16531c5b40beeb128f68ab86858156925918b4ff2f0ade696784b4b368"
+    },
+    {
+      "path": "include/esp_xiaozhi_chat.h",
+      "upstream_sha256": "66fd6fdbdf1e79fd061b96d18876761287a32b7a48eec2660e9c49670cf5bce7",
+      "vendored_sha256": "f04abc8bda29e27e7ae149270121211b5896ef1f7c25efd69d83734601bdbbe9"
+    },
+    {
+      "path": "include/esp_xiaozhi_info.h",
+      "upstream_sha256": "0ddfc8f20b4145c4ffd0f7b364d8163bf34481b04520b47425936e529f227e6d",
+      "vendored_sha256": "0ddfc8f20b4145c4ffd0f7b364d8163bf34481b04520b47425936e529f227e6d"
+    },
+    {
+      "path": "include/esp_xiaozhi_nvs_ops.h",
+      "upstream_sha256": "0f7e8b6080045ee8ed0497e4c372514d9ae1f091a4e2449bbf1c68945a8a267a",
+      "vendored_sha256": "0f7e8b6080045ee8ed0497e4c372514d9ae1f091a4e2449bbf1c68945a8a267a"
+    },
+    {
+      "path": "include/esp_xiaozhi_video.h",
+      "upstream_sha256": "5afea59da23f6ac18adaf3d755308089c2e1b3ba4411801053ad69e8831e3008",
+      "vendored_sha256": "5afea59da23f6ac18adaf3d755308089c2e1b3ba4411801053ad69e8831e3008"
+    },
+    {
+      "path": "Kconfig",
+      "upstream_sha256": "26d449b7e8af184176e347c8ef7f9bd8a2c042bbcf76ad913dc770c9f2cf375a",
+      "vendored_sha256": "26d449b7e8af184176e347c8ef7f9bd8a2c042bbcf76ad913dc770c9f2cf375a"
+    },
+    {
+      "path": "license.txt",
+      "upstream_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "vendored_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "README.md",
+      "upstream_sha256": "6f584603692cb086b0c41167e80ab17e4cf177ba1ffab8622670561069a0f30c",
+      "vendored_sha256": "6f584603692cb086b0c41167e80ab17e4cf177ba1ffab8622670561069a0f30c"
+    },
+    {
+      "path": "README_CN.md",
+      "upstream_sha256": "a5e610e2c9cdc01eb00f855b37008c91666f42aa5bd5b2cbfe5ff542c5d6e912",
+      "vendored_sha256": "a5e610e2c9cdc01eb00f855b37008c91666f42aa5bd5b2cbfe5ff542c5d6e912"
+    },
+    {
+      "path": "src/esp_xiaozhi_board.c",
+      "upstream_sha256": "a9800cfd534cfd2d2a3da52a06a49e891614bdd151f6861e2acc56704545a26a",
+      "vendored_sha256": "03e4f4e430727720ad7c484c99eb11a59f93332d55a5e8ba2b047878ea22f3d4"
+    },
+    {
+      "path": "src/esp_xiaozhi_camera.c",
+      "upstream_sha256": "52f1546b36a83834dca98e2de05dffaf6875f16c04f6f8663b7496385c6b9951",
+      "vendored_sha256": "513efec936799c2e252ef919243b88f84b133124cc31917e4d43534f0ba8766a"
+    },
+    {
+      "path": "src/esp_xiaozhi_chat.c",
+      "upstream_sha256": "a7b092659f08781ad816d4036c7ecf63640e4824754a57545352e386330aebc9",
+      "vendored_sha256": "1ae1e19c69ef1bc52adafc0abaa53431fff080e08b7e1eab5e1818a92039fb4b"
+    },
+    {
+      "path": "src/esp_xiaozhi_info.c",
+      "upstream_sha256": "27b0384ab1bcb7a893095c4ced3f1d8e915d5889a9a99aa13f348495984999db",
+      "vendored_sha256": "9cfc37d6003e5009cd77adf8301f1ff36b88aa6982fcf1b4faf73110d87b89bb"
+    },
+    {
+      "path": "src/esp_xiaozhi_keystore.c",
+      "upstream_sha256": "a8a519459962f2ff8fec6d3fd98d5e30e7b98b735e53f4e0e9fc3e5f735d14e6",
+      "vendored_sha256": "a8a519459962f2ff8fec6d3fd98d5e30e7b98b735e53f4e0e9fc3e5f735d14e6"
+    },
+    {
+      "path": "src/esp_xiaozhi_mcp.c",
+      "upstream_sha256": "cc18e5a6e5de31e7e81337ea9129df02ce418b10d3ee5c3a34db8b9404e466c5",
+      "vendored_sha256": "cc18e5a6e5de31e7e81337ea9129df02ce418b10d3ee5c3a34db8b9404e466c5"
+    },
+    {
+      "path": "src/esp_xiaozhi_mqtt.c",
+      "upstream_sha256": "ddd2f88a3d578fbabfd3d7b217148545dac4396fd6346e7b80cd5553fd44afd5",
+      "vendored_sha256": "ddd2f88a3d578fbabfd3d7b217148545dac4396fd6346e7b80cd5553fd44afd5"
+    },
+    {
+      "path": "src/esp_xiaozhi_payload.c",
+      "upstream_sha256": "81a1a0d34a118588710998af43ad0c0bfda2fdbad64e3ecaa15c5dca93ab4950",
+      "vendored_sha256": "81a1a0d34a118588710998af43ad0c0bfda2fdbad64e3ecaa15c5dca93ab4950"
+    },
+    {
+      "path": "src/esp_xiaozhi_transport.c",
+      "upstream_sha256": "8ede5ed8936f7ac03c4850c3f0e883714a0c3118bc0967dd3dc27c8ae7cf80db",
+      "vendored_sha256": "8ede5ed8936f7ac03c4850c3f0e883714a0c3118bc0967dd3dc27c8ae7cf80db"
+    },
+    {
+      "path": "src/esp_xiaozhi_video.c",
+      "upstream_sha256": "b6def2dada714ecadfd1123041d03fea25fbda64fddd4896b5bc85b601585498",
+      "vendored_sha256": "b6def2dada714ecadfd1123041d03fea25fbda64fddd4896b5bc85b601585498"
+    },
+    {
+      "path": "src/esp_xiaozhi_vision.c",
+      "upstream_sha256": "c914e825a22917ad175a0ca1946c948b6ec6bbe7efa74707fb9ea3339cba5bad",
+      "vendored_sha256": "6dd0185a8e70a5444ac7bd721434b62100cd22afda7af6828fdac9992cab87be"
+    },
+    {
+      "path": "src/esp_xiaozhi_websocket.c",
+      "upstream_sha256": "2b85c03c11230b81848cbe55f441080ea476289f6fec41645e80687fdacb5303",
+      "vendored_sha256": "4d6abd0d5a6f0e3a1d23099143ac6adbf179acab4972b9c33a993806d9a6ab43"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_board.h",
+      "upstream_sha256": "51c78668ac898becbffd94c30b8fb84ba067062b620a804471bef20f107094db",
+      "vendored_sha256": "51c78668ac898becbffd94c30b8fb84ba067062b620a804471bef20f107094db"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_keystore.h",
+      "upstream_sha256": "a7e4f2524126afe7e3ec3d3fd0338bdb9d3aff756c74168c6f47a5a33a980274",
+      "vendored_sha256": "a7e4f2524126afe7e3ec3d3fd0338bdb9d3aff756c74168c6f47a5a33a980274"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_mcp.h",
+      "upstream_sha256": "72d729e0821bb82f38b9401dc3fc3b6dd38e0379c7ec4c436753d7efd0ab2492",
+      "vendored_sha256": "72d729e0821bb82f38b9401dc3fc3b6dd38e0379c7ec4c436753d7efd0ab2492"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_mqtt.h",
+      "upstream_sha256": "49207f4ab5c8d6af97b419750a0d622e9ad443bce0b14a2750c7d0e6cdd91445",
+      "vendored_sha256": "49207f4ab5c8d6af97b419750a0d622e9ad443bce0b14a2750c7d0e6cdd91445"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_payload.h",
+      "upstream_sha256": "a9ba3c35b64f68bf10a8bd1505160379716756434b0d2626953cc93f88bba35e",
+      "vendored_sha256": "a9ba3c35b64f68bf10a8bd1505160379716756434b0d2626953cc93f88bba35e"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_transport.h",
+      "upstream_sha256": "cdf2c339ca3d53d836345926a928f91e02bd4a7fb04ca2f6416e412525148243",
+      "vendored_sha256": "cdf2c339ca3d53d836345926a928f91e02bd4a7fb04ca2f6416e412525148243"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_vision.h",
+      "upstream_sha256": "8281a738af667ab70631f7a14d308fcc20910f2aa8aa3308e75d24dfb060393a",
+      "vendored_sha256": "141d16174a74935b94447c7620bfe57939be577fca5082fd07c56d430a024a9a"
+    },
+    {
+      "path": "src/priv_include/esp_xiaozhi_websocket.h",
+      "upstream_sha256": "6fb56e99824c860dc826befedc3bf2e658c11e377a734399d83b325247a299e2",
+      "vendored_sha256": "6fb56e99824c860dc826befedc3bf2e658c11e377a734399d83b325247a299e2"
+    },
+    {
+      "path": "test_apps/CMakeLists.txt",
+      "upstream_sha256": "d363e8e6425c51e07e605496e93b892c0299add66aaa6f450d9c6eb806d40d6c",
+      "vendored_sha256": "d363e8e6425c51e07e605496e93b892c0299add66aaa6f450d9c6eb806d40d6c"
+    },
+    {
+      "path": "test_apps/main/CMakeLists.txt",
+      "upstream_sha256": "60173f7ebd69df7d84abcd33fe586d9c43300693688c1f12eae6885b712f1f2e",
+      "vendored_sha256": "60173f7ebd69df7d84abcd33fe586d9c43300693688c1f12eae6885b712f1f2e"
+    },
+    {
+      "path": "test_apps/main/test_esp_xiaozhi.c",
+      "upstream_sha256": "82f82bee969003f369f9c918085ce02161884d5508f905368fe77b07c5da7e82",
+      "vendored_sha256": "82f82bee969003f369f9c918085ce02161884d5508f905368fe77b07c5da7e82"
+    },
+    {
+      "path": "test_apps/pytest_esp_xiaozhi.py",
+      "upstream_sha256": "5ae053a8b49fd9f46f84415425edcf6e63efaacbd7d4e1cd787448c4c994948a",
+      "vendored_sha256": "5ae053a8b49fd9f46f84415425edcf6e63efaacbd7d4e1cd787448c4c994948a"
+    },
+    {
+      "path": "test_apps/README.md",
+      "upstream_sha256": "5a23987d61da88d06ab6ec2480d41d0ec03f11a2c9e826526650a30af39736dc",
+      "vendored_sha256": "5a23987d61da88d06ab6ec2480d41d0ec03f11a2c9e826526650a30af39736dc"
+    },
+    {
+      "path": "test_apps/sdkconfig.defaults",
+      "upstream_sha256": "367c89a1520f5510d91bde08b387b3d71650dfcf2d584c2fe42b7f7a080c8b07",
+      "vendored_sha256": "367c89a1520f5510d91bde08b387b3d71650dfcf2d584c2fe42b7f7a080c8b07"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "version": "1.54.0",
+  "source_head": "b447ca0a5ffb676ec54e65a4f4e95efba8455259",
+  "image_bytes": 13548720,
+  "image_sha256": "08d35161c4f96d46bfe3dcc68a03e09a0038e71de0abbcc5eed484ebf7932c1f",
+  "elf_sha256": "e44bcd9e33d79382db4050a777ad4910d30ee3da24dbde91906ae50f842a13c9",
+  "app_partition_bytes": 13565952,
+  "app_free_bytes": 17232,
+  "ui_bytes": 905360,
+  "ui_sha256": "1ed91df4461662bde46389cfc4fcdd94ee23d5533d2ca326b236c39c731690e0",
+  "ui_free_bytes": 143216,
+  "ui_unchanged_from_rollback": true,
+  "padded_partition_sha256": "3c26b245870110b955f490e07fe047309b44b098c5adce18a449b1010bb2fd12",
+  "csi_enabled": false,
+  "camera": "1280x720 / 15fps",
+  "record_date": "2026-11-27",
+  "record_type": "recorded build, official update and post-update observation",
+  "sdk_commit": "7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe",
+  "update": {
+    "operation_id": "444cdb42-6cd8-44e5-a772-dd335c3cc8bd",
+    "status": "succeeded",
+    "healthy": true,
+    "live_elf_matched": true
+  },
+  "observation": {
+    "same_boot_seconds": 502,
+    "crash_count": 0,
+    "bmp_samples": 4700,
+    "camera_frames": 1120,
+    "power": "external motor and servo power disconnected; user-reported"
+  },
+  "acceptance_pending": [
+    "powered tethered follow",
+    "extended physical bus stability",
+    "P1 three-device hotspot test"
+  ],
+  "source_note": "The installed candidate used a working tree above source_head. The publication includes application source and its manifest; source_head alone is not the complete candidate."
+}

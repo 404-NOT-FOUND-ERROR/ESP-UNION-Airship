@@ -1,0 +1,571 @@
+--- a/include/esp_xiaozhi_camera.h
++++ b/include/esp_xiaozhi_camera.h
+@@ -8,6 +8,7 @@
+ 
+ #include <stddef.h>
+ #include <stdint.h>
++#include <stdbool.h>
+ 
+ #include "esp_err.h"
+ 
+@@ -19,6 +20,14 @@
+  * @brief  Handle for the camera explain client
+  */
+ typedef struct esp_xiaozhi_camera_ctx esp_xiaozhi_camera_handle_t;
++
++/** AirBoat: HTTPS worker options. Cancel is polled on that worker, never in GSP.
++ * timeout_ms is the whole HTTP operation budget (1..30000 ms). */
++typedef struct {
++    uint32_t timeout_ms;
++    bool (*cancelled)(void *context);
++    void *context;
++} esp_xiaozhi_camera_options_t;
+ 
+ /**
+  * @brief  JPEG image provided by the application
+@@ -101,6 +110,10 @@
+                                      const char *question,
+                                      char *out_buf, size_t buf_size, size_t *out_len);
+ 
++esp_err_t esp_xiaozhi_camera_explain_with_options(esp_xiaozhi_camera_handle_t *handle,
++    const esp_xiaozhi_camera_frame_t *frame, const char *question,
++    char *out_buf, size_t buf_size, size_t *out_len, const esp_xiaozhi_camera_options_t *options);
++
+ #ifdef __cplusplus
+ }
+ #endif  /* __cplusplus */
+--- a/include/esp_xiaozhi_chat.h
++++ b/include/esp_xiaozhi_chat.h
+@@ -88,6 +88,8 @@
+     ESP_XIAOZHI_CHAT_EVENT_CHAT_EMOJI,               /*!< event_data = const char * (LLM emotion) */
+     ESP_XIAOZHI_CHAT_EVENT_CHAT_TTS_STATE,           /*!< event_data = esp_xiaozhi_chat_tts_state_t * (protocol TTS state) */
+     ESP_XIAOZHI_CHAT_EVENT_CHAT_SYSTEM_CMD,          /*!< event_data = const char * (e.g. "reboot"); app decides whether to execute */
++    ESP_XIAOZHI_CHAT_EVENT_CHAT_CONNECTED,           /*!< AirBoat patch: direct callback, no data. */
++    ESP_XIAOZHI_CHAT_EVENT_CHAT_DISCONNECTED,        /*!< AirBoat patch: direct callback, no data. */
+ } esp_xiaozhi_chat_event_t;
+ 
+ /**
+@@ -174,6 +176,10 @@
+  */
+ typedef void (*esp_xiaozhi_chat_event_callback_t)(esp_xiaozhi_chat_event_t event, void *event_data, void *ctx);
+ 
++/** AirBoat: copy payload/session during callback and process on a serial owner.
++ * Join that owner before deinit. NULL preserves the upstream synchronous path. */
++typedef esp_err_t (*esp_xiaozhi_chat_mcp_dispatch_t)(const char *payload, const char *session, void *ctx);
++
+ /**
+  * @brief  Configuration structure for initializing a Xiaozhi chat session
+  */
+@@ -185,6 +191,8 @@
+     void *event_callback_ctx;        /*!< Context pointer passed to the event callback */
+     esp_mcp_t *mcp_engine;           /*!< MCP engine instance provided by the caller */
+     bool owns_mcp_engine;            /*!< Whether chat takes ownership of mcp_engine and destroys it in deinit */
++    esp_xiaozhi_chat_mcp_dispatch_t mcp_dispatch;
++    void *mcp_dispatch_ctx;
+     bool has_mqtt_config;           /*!< True if server provides MQTT config (from get_info). When both MQTT and WebSocket supported, prefer MQTT */
+     bool has_websocket_config;      /*!< True if server provides WebSocket config (from get_info) */
+ } esp_xiaozhi_chat_config_t;
+@@ -394,6 +402,13 @@
+ esp_err_t esp_xiaozhi_chat_get_vision_explain(esp_xiaozhi_chat_handle_t chat_hd, char *url, size_t url_size,
+                                               char *token, size_t token_size);
+ 
++/** Owner-only after successful open; copy validated mono Opus parameters. */
++esp_err_t esp_xiaozhi_chat_get_audio_params(esp_xiaozhi_chat_handle_t handle, esp_xiaozhi_chat_audio_t *out);
++
++/** Serial MCP owner only; handle must outlive the call. Copies are consumed synchronously.
++ * When mcp_dispatch is configured, this owner also owns get_vision_explain calls. */
++esp_err_t esp_xiaozhi_chat_process_mcp(esp_xiaozhi_chat_handle_t handle, const char *payload, const char *session);
++
+ #ifdef __cplusplus
+ }
+ #endif  /* __cplusplus */
+--- a/src/esp_xiaozhi_board.c
++++ b/src/esp_xiaozhi_board.c
+@@ -38,7 +38,7 @@
+     ESP_RETURN_ON_ERROR(ret, TAG, "Failed to initialize keystore: %s", esp_err_to_name(ret));
+ 
+     ret = esp_xiaozhi_chat_keystore_get_string(&xiaozhi_chat_keystore, "uuid", "", board_info->uuid, sizeof(board_info->uuid));
+-    if (ret) {
++    if (ret == ESP_OK && board_info->uuid[0] == '\0') {
+         uint8_t uuid[16] = {0};
+ 
+         esp_fill_random(uuid, sizeof(uuid));
+@@ -51,11 +51,12 @@
+                  uuid[8], uuid[9], uuid[10], uuid[11],
+                  uuid[12], uuid[13], uuid[14], uuid[15]);
+ 
+-        esp_xiaozhi_chat_keystore_set_string(&xiaozhi_chat_keystore, "uuid", board_info->uuid);
++        ret = esp_xiaozhi_chat_keystore_set_string(&xiaozhi_chat_keystore, "uuid", board_info->uuid);
+     }
+ 
+-    esp_xiaozhi_chat_keystore_commit(&xiaozhi_chat_keystore);
++    if (ret == ESP_OK) ret = esp_xiaozhi_chat_keystore_commit(&xiaozhi_chat_keystore);
+     esp_xiaozhi_chat_keystore_deinit(&xiaozhi_chat_keystore);
++    ESP_RETURN_ON_ERROR(ret, TAG, "Failed to persist device UUID");
+ 
+     // Get MAC address string
+     uint8_t mac_addr[6] = {0};
+--- a/src/esp_xiaozhi_camera.c
++++ b/src/esp_xiaozhi_camera.c
+@@ -78,3 +78,13 @@
+                                            buf_size,
+                                            out_len);
+ }
++
++esp_err_t esp_xiaozhi_camera_explain_with_options(esp_xiaozhi_camera_handle_t *handle,
++    const esp_xiaozhi_camera_frame_t *frame, const char *question,
++    char *out_buf, size_t buf_size, size_t *out_len, const esp_xiaozhi_camera_options_t *options)
++{
++    if (!handle || !frame || !frame->data || !frame->len || !question || !options ||
++        !options->timeout_ms || options->timeout_ms > 30000U) return ESP_ERR_INVALID_ARG;
++    return esp_xiaozhi_vision_explain_jpeg_with_options(&handle->vision, TAG, "camera.jpg",
++        question, frame->data, frame->len, out_buf, buf_size, out_len, options);
++}
+--- a/src/esp_xiaozhi_chat.c
++++ b/src/esp_xiaozhi_chat.c
+@@ -33,6 +33,9 @@
+ #include <errno.h>
+ #include <esp_event.h>
+ #include <esp_heap_caps.h>
++#ifndef CONFIG_XIAOZHI_STACK_IN_PSRAM
++#define CONFIG_XIAOZHI_STACK_IN_PSRAM 0
++#endif
+ 
+ #include "esp_mcp_engine.h"
+ #include "esp_mcp_mgr.h"
+@@ -113,11 +116,14 @@
+ 
+     esp_mcp_t *mcp_engine;                              /*!< MCP engine instance for processing MCP protocol */
+     esp_mcp_mgr_handle_t mcp_mgr_handle;                /*!< MCP manager handle */
++    esp_xiaozhi_chat_mcp_dispatch_t mcp_dispatch;
++    void *mcp_dispatch_ctx;
+ 
+     esp_xiaozhi_chat_udp_ctx_t *udp;                    /*!< UDP context for MQTT path; NULL when WebSocket */
+ 
+     char session_id[ESP_XIAOZHI_CHAT_MAX_STRING_SIZE];  /*!< Session ID */
+     esp_xiaozhi_vision_t vision;                        /*!< Vision explain endpoint for this chat */
++    bool server_audio_valid;
+     int server_sample_rate;                             /*!< Server sample rate */
+     int server_frame_duration;                          /*!< Server frame duration */
+ 
+@@ -407,17 +413,22 @@
+     }
+ 
+     const cJSON *audio_params = cJSON_GetObjectItem(root, "audio_params");
+-    if (cJSON_IsObject(audio_params)) {
+-        const cJSON *sample_rate = cJSON_GetObjectItem(audio_params, "sample_rate");
+-        if (cJSON_IsNumber(sample_rate)) {
+-            xiaozhi_chat->server_sample_rate = sample_rate->valueint;
+-        }
+-
+-        const cJSON *frame_duration = cJSON_GetObjectItem(audio_params, "frame_duration");
+-        if (cJSON_IsNumber(frame_duration)) {
+-            xiaozhi_chat->server_frame_duration = frame_duration->valueint;
+-        }
+-    }
++    const cJSON *rate = cJSON_GetObjectItem(audio_params, "sample_rate");
++    const cJSON *frame = cJSON_GetObjectItem(audio_params, "frame_duration");
++    const cJSON *format = cJSON_GetObjectItem(audio_params, "format");
++    const cJSON *channels = cJSON_GetObjectItem(audio_params, "channels");
++    if (!cJSON_IsNumber(rate) || !cJSON_IsNumber(frame) ||
++        !cJSON_IsString(format) || strcmp(format->valuestring, "opus") != 0 ||
++        !cJSON_IsNumber(channels) || channels->valueint != 1 ||
++        (rate->valueint != 8000 && rate->valueint != 12000 && rate->valueint != 16000 &&
++         rate->valueint != 24000 && rate->valueint != 48000) ||
++        (frame->valueint != 10 && frame->valueint != 20 && frame->valueint != 40 && frame->valueint != 60)) {
++        ESP_LOGE(TAG, "Unsupported server audio parameters");
++        return ESP_ERR_NOT_SUPPORTED;
++    }
++    xiaozhi_chat->server_sample_rate = rate->valueint;
++    xiaozhi_chat->server_frame_duration = frame->valueint;
++    xiaozhi_chat->server_audio_valid = true;
+ 
+     if (strcmp(transport->valuestring, "udp") == 0) {
+         const cJSON *udp = cJSON_GetObjectItem(root, "udp");
+@@ -542,6 +553,21 @@
+     ESP_LOGD(TAG, "Vision explain URL: %s", xiaozhi_chat->vision.explain_url);
+ }
+ 
++esp_err_t esp_xiaozhi_chat_process_mcp(esp_xiaozhi_chat_handle_t handle, const char *payload, const char *session)
++{
++    esp_xiaozhi_chat_t *chat = (esp_xiaozhi_chat_t *)handle;
++    if (!chat || !payload || !chat->mcp_mgr_handle) return ESP_ERR_INVALID_ARG;
++    cJSON *object = cJSON_Parse(payload);
++    if (!cJSON_IsObject(object)) { cJSON_Delete(object); return ESP_ERR_INVALID_ARG; }
++    esp_xiaozhi_chat_note_vision(chat, object);
++    cJSON_Delete(object);
++    (void)esp_mcp_mgr_set_request_context(chat->mcp_mgr_handle, NULL, NULL, true);
++    const esp_err_t result = esp_xiaozhi_mcp_handle_message(chat->mcp_mgr_handle,
++        "mcp_server", payload, strlen(payload), session);
++    (void)esp_mcp_mgr_set_request_context(chat->mcp_mgr_handle, NULL, NULL, false);
++    return result;
++}
++
+ static esp_err_t esp_xiaozhi_chat_mcp_handler(esp_xiaozhi_chat_t *xiaozhi_chat, cJSON *root)
+ {
+     cJSON *payload_obj = cJSON_GetObjectItem(root, "payload");
+@@ -559,7 +585,6 @@
+     if (cJSON_IsString(method)) {
+         ESP_LOGI(TAG, "Received MCP method: %s", method->valuestring);
+     }
+-    esp_xiaozhi_chat_note_vision(xiaozhi_chat, payload_obj);
+ 
+     char *payload_mcp = cJSON_PrintUnformatted(payload_obj);
+     if (!payload_mcp) {
+@@ -571,13 +596,9 @@
+     ESP_LOGI(TAG, "Received MCP message: %u bytes", (unsigned)strlen(payload_mcp));
+ 
+     const char *reply_session = xiaozhi_chat->session_id[0] ? xiaozhi_chat->session_id : NULL;
+-    (void)esp_mcp_mgr_set_request_context(xiaozhi_chat->mcp_mgr_handle, NULL, NULL, true);
+-    esp_err_t ret = esp_xiaozhi_mcp_handle_message(xiaozhi_chat->mcp_mgr_handle,
+-                                                   "mcp_server",
+-                                                   payload_mcp,
+-                                                   strlen(payload_mcp),
+-                                                   reply_session);
+-    (void)esp_mcp_mgr_set_request_context(xiaozhi_chat->mcp_mgr_handle, NULL, NULL, false);
++    esp_err_t ret = xiaozhi_chat->mcp_dispatch
++        ? xiaozhi_chat->mcp_dispatch(payload_mcp, reply_session, xiaozhi_chat->mcp_dispatch_ctx)
++        : esp_xiaozhi_chat_process_mcp((esp_xiaozhi_chat_handle_t)xiaozhi_chat, payload_mcp, reply_session);
+ 
+     cJSON_free(payload_mcp);
+ 
+@@ -743,6 +764,9 @@
+ 
+     xiaozhi_chat->chat_connected = true;
+ 
++    if (xiaozhi_chat->event_callback) xiaozhi_chat->event_callback(
++        ESP_XIAOZHI_CHAT_EVENT_CHAT_CONNECTED, NULL, xiaozhi_chat->event_callback_ctx);
++
+     esp_event_post(ESP_XIAOZHI_CHAT_EVENTS, ESP_XIAOZHI_CHAT_EVENT_CONNECTED, NULL, 0, portMAX_DELAY);
+ 
+     return ESP_OK;
+@@ -754,6 +778,9 @@
+     ESP_RETURN_ON_FALSE(xiaozhi_chat, ESP_ERR_INVALID_ARG, TAG, "Invalid handle");
+ 
+     xiaozhi_chat->chat_connected = false;
++
++    if (xiaozhi_chat->event_callback) xiaozhi_chat->event_callback(
++        ESP_XIAOZHI_CHAT_EVENT_CHAT_DISCONNECTED, NULL, xiaozhi_chat->event_callback_ctx);
+ 
+     esp_event_post(ESP_XIAOZHI_CHAT_EVENTS, ESP_XIAOZHI_CHAT_EVENT_DISCONNECTED, NULL, 0, portMAX_DELAY);
+ 
+@@ -1347,16 +1374,16 @@
+     xiaozhi_chat->use_mqtt = config->has_mqtt_config;
+ 
+     xiaozhi_chat->event_group_handle = xEventGroupCreate();
+-    ESP_RETURN_ON_FALSE(xiaozhi_chat->event_group_handle, ESP_ERR_NO_MEM, TAG, "Failed to create event group");
++    if (!xiaozhi_chat->event_group_handle) { free(xiaozhi_chat); return ESP_ERR_NO_MEM; }
+ 
+     if (xiaozhi_chat->use_mqtt) {
+         xiaozhi_chat->udp = calloc(1, sizeof(esp_xiaozhi_chat_udp_ctx_t));
+-        ESP_RETURN_ON_FALSE(xiaozhi_chat->udp, ESP_ERR_NO_MEM, TAG, "Failed to allocate UDP context");
++        if (!xiaozhi_chat->udp) { vEventGroupDelete(xiaozhi_chat->event_group_handle); free(xiaozhi_chat); return ESP_ERR_NO_MEM; }
+ 
+         xiaozhi_chat->udp->channel_mutex = xSemaphoreCreateMutex();
+-        ESP_RETURN_ON_FALSE(xiaozhi_chat->udp->channel_mutex, ESP_ERR_NO_MEM, TAG, "Failed to create mutex");
++        if (!xiaozhi_chat->udp->channel_mutex) { free(xiaozhi_chat->udp); vEventGroupDelete(xiaozhi_chat->event_group_handle); free(xiaozhi_chat); return ESP_ERR_NO_MEM; }
+         xiaozhi_chat->udp->audio_receive_events = xEventGroupCreate();
+-        ESP_RETURN_ON_FALSE(xiaozhi_chat->udp->audio_receive_events, ESP_ERR_NO_MEM, TAG, "Failed to create receive event group");
++        if (!xiaozhi_chat->udp->audio_receive_events) { vSemaphoreDelete(xiaozhi_chat->udp->channel_mutex); free(xiaozhi_chat->udp); vEventGroupDelete(xiaozhi_chat->event_group_handle); free(xiaozhi_chat); return ESP_ERR_NO_MEM; }
+         xEventGroupSetBits(xiaozhi_chat->udp->audio_receive_events, ESP_XIAOZHI_CHAT_RECV_TASK_EXITED);
+         xiaozhi_chat->udp->udp_socket = -1;
+         esp_xiaozhi_chat_aes_ctr_init(&xiaozhi_chat->udp->aes_ctx);
+@@ -1369,6 +1396,8 @@
+     xiaozhi_chat->event_callback_ctx = config->event_callback_ctx;
+     xiaozhi_chat->mcp_engine = config->mcp_engine;
+     xiaozhi_chat->owns_mcp_engine = config->owns_mcp_engine;
++    xiaozhi_chat->mcp_dispatch = config->mcp_dispatch;
++    xiaozhi_chat->mcp_dispatch_ctx = config->mcp_dispatch_ctx;
+ 
+     esp_err_t ret = esp_xiaozhi_chat_register_instance(xiaozhi_chat);
+     if (ret != ESP_OK) {
+@@ -1394,6 +1423,7 @@
+     ret = esp_xiaozhi_chat_stop_runtime(xiaozhi_chat);
+     if (ret != ESP_OK) {
+         ESP_LOGW(TAG, "Failed to stop chat runtime during deinit: %s", esp_err_to_name(ret));
++        return ret; /* Retain handle; owner retries teardown before freeing. */
+     }
+ 
+     if (xiaozhi_chat->udp != NULL && xiaozhi_chat->udp->audio_receive_events != NULL) {
+@@ -1403,10 +1433,8 @@
+                                                ESP_XIAOZHI_CHAT_RECV_TASK_EXITED,
+                                                pdFALSE, pdFALSE, pdMS_TO_TICKS(ESP_XIAOZHI_CHAT_TASK_EXIT_WAIT_MS));
+         if (!(bits & ESP_XIAOZHI_CHAT_RECV_TASK_EXITED)) {
+-            ESP_LOGE(TAG, "Timed out waiting for audio input task to exit; continuing best-effort cleanup");
+-            if (ret == ESP_OK) {
+-                ret = ESP_ERR_TIMEOUT;
+-            }
++            ESP_LOGE(TAG, "Timed out waiting for audio input task to exit; retain handle");
++            return ESP_ERR_TIMEOUT;
+         }
+     }
+ 
+@@ -1565,6 +1593,7 @@
+     }
+ 
+     xiaozhi_chat->error_occurred = false;
++    xiaozhi_chat->server_audio_valid = false;
+     memset(xiaozhi_chat->session_id, 0, sizeof(xiaozhi_chat->session_id));
+     xEventGroupClearBits(xiaozhi_chat->event_group_handle, ESP_XIAOZHI_CHAT_SERVER_HELLO);
+ 
+@@ -1703,3 +1732,14 @@
+     cJSON_Delete(root);
+     return ret;
+ }
++
++esp_err_t esp_xiaozhi_chat_get_audio_params(esp_xiaozhi_chat_handle_t handle,
++                                          esp_xiaozhi_chat_audio_t *out)
++{
++    if (!handle || !out) return ESP_ERR_INVALID_ARG;
++    esp_xiaozhi_chat_t *chat = (esp_xiaozhi_chat_t *)handle;
++    if (!chat->server_audio_valid) return ESP_ERR_INVALID_STATE;
++    *out = (esp_xiaozhi_chat_audio_t){.format="opus", .channels=1,
++        .sample_rate=chat->server_sample_rate, .frame_duration=chat->server_frame_duration};
++    return ESP_OK;
++}
+--- a/src/esp_xiaozhi_info.c
++++ b/src/esp_xiaozhi_info.c
+@@ -417,6 +417,10 @@
+         ctx->result = esp_xiaozhi_chat_http_ctx_append(ctx, (const char *)evt->data, evt->data_len);
+         return ctx->result;
+     case HTTP_EVENT_ON_FINISH:
++        if (esp_http_client_get_status_code(evt->client) < 200 || esp_http_client_get_status_code(evt->client) >= 300) {
++            ctx->result = ESP_ERR_INVALID_RESPONSE;
++            return ctx->result;
++        }
+         ESP_LOGD(TAG, "HTTP_EVENT_ON_FINISH");
+         if (ctx->result != ESP_OK) {
+             return ctx->result;
+@@ -524,7 +528,7 @@
+         }
+     } while (0);
+ 
+-    esp_http_client_cleanup(http_client);
++    if (http_client) esp_http_client_cleanup(http_client);
+     esp_xiaozhi_chat_http_ctx_cleanup(&http_ctx);
+     free(json_buffer);
+     return ret;
+--- a/src/esp_xiaozhi_vision.c
++++ b/src/esp_xiaozhi_vision.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <stdint.h>
++#include <limits.h>
+ #include <stdio.h>
+ #include <string.h>
+ 
+@@ -13,6 +14,9 @@
+ #include <esp_heap_caps.h>
+ #include <esp_http_client.h>
+ #include <esp_log.h>
++#include <esp_timer.h>
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
+ 
+ #include "esp_xiaozhi_board.h"
+ #include "esp_xiaozhi_vision.h"
+@@ -23,6 +27,7 @@
+     char *buf;
+     size_t size;
+     size_t len;
++    bool overflow;
+ } esp_xiaozhi_vision_response_t;
+ 
+ static esp_err_t esp_xiaozhi_vision_http_event_handler(esp_http_client_event_t *event)
+@@ -34,6 +39,7 @@
+ 
+     size_t copy_len = event->data_len;
+     if (ctx->len + copy_len >= ctx->size) {
++        ctx->overflow = true;
+         copy_len = ctx->size - ctx->len - 1;
+     }
+     if (copy_len > 0) {
+@@ -90,11 +96,29 @@
+                                           size_t buf_size,
+                                           size_t *out_len)
+ {
++    return esp_xiaozhi_vision_explain_jpeg_with_options(vision, log_tag, filename, question,
++        jpeg_data, jpeg_len, out_buf, buf_size, out_len, NULL);
++}
++
++esp_err_t esp_xiaozhi_vision_explain_jpeg_with_options(const esp_xiaozhi_vision_t *vision,
++    const char *log_tag, const char *filename, const char *question,
++    const uint8_t *jpeg_data, size_t jpeg_len, char *out_buf, size_t buf_size, size_t *out_len,
++    const esp_xiaozhi_camera_options_t *options)
++{
++    if (out_len) *out_len = 0;
++    if (out_buf && buf_size) out_buf[0] = '\0';
+     ESP_RETURN_ON_FALSE(vision != NULL, ESP_ERR_INVALID_ARG, log_tag, "Invalid vision");
+     ESP_RETURN_ON_FALSE(filename != NULL, ESP_ERR_INVALID_ARG, log_tag, "Invalid filename");
+     ESP_RETURN_ON_FALSE(question != NULL, ESP_ERR_INVALID_ARG, log_tag, "Invalid question");
+     ESP_RETURN_ON_FALSE(jpeg_data != NULL, ESP_ERR_INVALID_ARG, log_tag, "Invalid JPEG data");
++    ESP_RETURN_ON_FALSE(jpeg_len > 0 && jpeg_len <= INT_MAX, ESP_ERR_INVALID_SIZE, log_tag, "Invalid JPEG size");
++    ESP_RETURN_ON_FALSE(options == NULL || (options->timeout_ms > 0 && options->timeout_ms <= 30000U),
++        ESP_ERR_INVALID_ARG, log_tag, "Invalid image deadline");
+     ESP_RETURN_ON_FALSE(vision->explain_url[0] != '\0', ESP_ERR_INVALID_STATE, log_tag, "Explain URL is not configured");
++    ESP_RETURN_ON_FALSE(options == NULL || strncmp(vision->explain_url, "https://", 8U) == 0,
++        ESP_ERR_NOT_SUPPORTED, log_tag, "Cancellable image requests require HTTPS");
++    const int64_t started_us = esp_timer_get_time();
++    if (options && options->cancelled && options->cancelled(options->context)) return ESP_ERR_INVALID_STATE;
+ 
+     if (out_len != NULL) {
+         *out_len = 0;
+@@ -122,6 +146,8 @@
+                                       ESP_XIAOZHI_VISION_BOUNDARY, filename);
+     const size_t footer_len = boundary_len + 8;
+     const size_t body_len = part1_len + part2_len + jpeg_len + footer_len;
++    ESP_RETURN_ON_FALSE(body_len <= INT_MAX && body_len >= jpeg_len,
++        ESP_ERR_INVALID_SIZE, log_tag, "Image request is too large");
+ 
+     uint8_t *body = (uint8_t *)heap_caps_calloc_prefer(1, body_len, 2,
+                                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,
+@@ -171,7 +197,8 @@
+     esp_http_client_config_t config = {
+         .url = vision->explain_url,
+         .method = HTTP_METHOD_POST,
+-        .timeout_ms = 30000,
++        .timeout_ms = options ? 1000 : 30000,
++        .is_async = options != NULL,
+         .buffer_size = 2048,
+         .buffer_size_tx = 2048,
+         .event_handler = esp_xiaozhi_vision_http_event_handler,
+@@ -188,17 +215,38 @@
+         return ESP_FAIL;
+     }
+ 
+-    esp_http_client_set_header(client, "Content-Type", content_type);
+-    esp_http_client_set_header(client, "Device-Id", board_info.mac_address);
+-    esp_http_client_set_header(client, "Client-Id", board_info.uuid);
+-    if (vision->explain_token[0] != '\0') {
++    ret = esp_http_client_set_header(client, "Content-Type", content_type);
++    if (ret == ESP_OK) ret = esp_http_client_set_header(client, "Device-Id", board_info.mac_address);
++    if (ret == ESP_OK) ret = esp_http_client_set_header(client, "Client-Id", board_info.uuid);
++    if (ret == ESP_OK && vision->explain_token[0] != '\0') {
+         snprintf(authorization, sizeof(authorization), "Bearer %s", vision->explain_token);
+-        esp_http_client_set_header(client, "Authorization", authorization);
+-    }
+-    esp_http_client_set_post_field(client, (const char *)body, (int)(cursor - body));
+-
+-    ret = esp_http_client_perform(client);
++        ret = esp_http_client_set_header(client, "Authorization", authorization);
++    }
++    if (ret == ESP_OK) ret = esp_http_client_set_post_field(client, (const char *)body, (int)(cursor - body));
++    if (ret != ESP_OK) {
++        esp_http_client_cleanup(client);
++        heap_caps_free(body);
++        return ret;
++    }
++
++    do {
++        if (options && options->cancelled && options->cancelled(options->context)) {
++            ret = ESP_ERR_INVALID_STATE;
++            break;
++        }
++        if (options && esp_timer_get_time() - started_us >= (int64_t)options->timeout_ms * 1000LL) {
++            ret = ESP_ERR_TIMEOUT;
++            break;
++        }
++        ret = esp_http_client_perform(client);
++        if (options && ret == ESP_ERR_HTTP_EAGAIN) vTaskDelay(pdMS_TO_TICKS(20U));
++    } while (options && ret == ESP_ERR_HTTP_EAGAIN);
++    if (ret == ESP_OK && options && options->cancelled && options->cancelled(options->context))
++        ret = ESP_ERR_INVALID_STATE;
++    if (ret == ESP_OK && options && esp_timer_get_time() - started_us >= (int64_t)options->timeout_ms * 1000LL)
++        ret = ESP_ERR_TIMEOUT;
+     int status_code = esp_http_client_get_status_code(client);
++    if (ret == ESP_OK && resp_ctx.overflow) ret = ESP_ERR_INVALID_SIZE;
+     if (ret == ESP_OK && status_code == 200 && out_len != NULL) {
+         *out_len = resp_ctx.len;
+     } else if (ret == ESP_OK && status_code != 200) {
+@@ -209,5 +257,7 @@
+     esp_http_client_cleanup(client);
+     heap_caps_free(body);
+ 
++    if (ret != ESP_OK && out_buf && buf_size) out_buf[0] = '\0';
++
+     return ret;
+ }
+--- a/src/esp_xiaozhi_websocket.c
++++ b/src/esp_xiaozhi_websocket.c
+@@ -138,7 +138,7 @@
+         }
+ 
+         /* Single-frame message: no append payload needed */
+-        if ((op == WS_OPCODE_TEXT || op == WS_OPCODE_BINARY) && fin && websocket->payload.buf == NULL) {
++        if ((op == WS_OPCODE_TEXT || op == WS_OPCODE_BINARY) && fin && payload_offset == 0 && data_len == payload_len && websocket->payload.buf == NULL) {
+             if (op == WS_OPCODE_TEXT && websocket->callbacks.on_message_callback) {
+                 websocket->callbacks.on_message_callback(websocket->transport_handle, NULL, 0, data, (size_t)data_len);
+             } else if (op == WS_OPCODE_BINARY && websocket->callbacks.on_binary_callback) {
+@@ -166,7 +166,7 @@
+             }
+             break;
+         }
+-        if (fin) {
++        if (fin && websocket->payload.len == (size_t)payload_len) {
+             esp_xiaozhi_payload_t *r = &websocket->payload;
+             uint8_t o = websocket->payload_opcode;
+             if (o == WS_OPCODE_TEXT && websocket->callbacks.on_message_callback) {
+@@ -235,6 +235,7 @@
+ 
+     ESP_RETURN_ON_FALSE(strlen(websocket->url) > 0, ESP_ERR_NOT_FOUND, TAG, "Websocket url is not specified");
+ 
++    ESP_RETURN_ON_FALSE(protocol_version == 1, ESP_ERR_NOT_SUPPORTED, TAG, "WebSocket protocol v1 required");
+     snprintf(websocket->protocol_version, sizeof(websocket->protocol_version), "%d", protocol_version);
+     esp_xiaozhi_websocket_build_headers(websocket);
+ 
+@@ -242,8 +243,8 @@
+         .uri = websocket->url,
+         .headers = websocket->headers,
+         .crt_bundle_attach = esp_crt_bundle_attach,
+-        .disable_auto_reconnect = false,
+-        .enable_close_reconnect = true,
++        .disable_auto_reconnect = true,
++        .enable_close_reconnect = false,
+         .reconnect_timeout_ms = 5000,
+     };
+ 
+@@ -296,8 +297,8 @@
+     ESP_RETURN_ON_FALSE(websocket->websocket_client, ESP_ERR_INVALID_STATE, TAG, "Websocket client not initialized");
+     ESP_RETURN_ON_FALSE(websocket->websocket_connected, ESP_ERR_INVALID_STATE, TAG, "Websocket is not connected");
+ 
+-    int sent = esp_websocket_client_send_text(websocket->websocket_client, text, strlen(text), portMAX_DELAY);
+-    if (sent < 0) {
++    int sent = esp_websocket_client_send_text(websocket->websocket_client, text, strlen(text), pdMS_TO_TICKS(1000));
++    if (sent != (int)strlen(text)) {
+         websocket->websocket_connected = false;
+         if (websocket->callbacks.on_disconnected_callback) {
+             websocket->callbacks.on_disconnected_callback((esp_xiaozhi_transport_handle_t)websocket->transport_handle);
+@@ -318,8 +319,8 @@
+     ESP_RETURN_ON_FALSE(websocket->websocket_client, ESP_ERR_INVALID_STATE, TAG, "Websocket client not initialized");
+     ESP_RETURN_ON_FALSE(websocket->websocket_connected, ESP_ERR_INVALID_STATE, TAG, "Websocket is not connected");
+ 
+-    int sent = esp_websocket_client_send_bin(websocket->websocket_client, (const char *)data, data_len, portMAX_DELAY);
+-    if (sent < 0) {
++    int sent = esp_websocket_client_send_bin(websocket->websocket_client, (const char *)data, data_len, pdMS_TO_TICKS(1000));
++    if (sent != (int)data_len) {
+         websocket->websocket_connected = false;
+         if (websocket->callbacks.on_disconnected_callback) {
+             websocket->callbacks.on_disconnected_callback((esp_xiaozhi_transport_handle_t)websocket->transport_handle);
+--- a/src/priv_include/esp_xiaozhi_vision.h
++++ b/src/priv_include/esp_xiaozhi_vision.h
+@@ -10,6 +10,7 @@
+ #include <stdint.h>
+ 
+ #include "esp_err.h"
++#include "esp_xiaozhi_camera.h"
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -88,6 +89,11 @@
+                                           size_t buf_size,
+                                           size_t *out_len);
+ 
++esp_err_t esp_xiaozhi_vision_explain_jpeg_with_options(const esp_xiaozhi_vision_t *vision,
++    const char *log_tag, const char *filename, const char *question,
++    const uint8_t *jpeg_data, size_t jpeg_len, char *out_buf, size_t buf_size, size_t *out_len,
++    const esp_xiaozhi_camera_options_t *options);
++
+ #ifdef __cplusplus
+ }
+ #endif  /* __cplusplus */

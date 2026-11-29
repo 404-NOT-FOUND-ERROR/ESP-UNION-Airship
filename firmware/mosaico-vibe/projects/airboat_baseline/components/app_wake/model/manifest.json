@@ -1,0 +1,44 @@
+{
+  "model": "wn9_xiaosurou_tts2",
+  "phrase": "小酥肉",
+  "version": "ESP-SR 2.6.2",
+  "source_commit": "bb552f1a559396a17681299cb3e199a0f1a4520a",
+  "archive_url": "https://components-file.espressif.com/components/espressif/esp-sr/2.6.2/download/86102050-98f4-46d7-b16f-60758804f658.zip",
+  "fetched_range": [
+    113180888,
+    113414014
+  ],
+  "transferred_bytes": 233127,
+  "files": [
+    {
+      "name": "esp-sr/model/wakenet_model/wn9_xiaosurou_tts2/wn9_index",
+      "method": 8,
+      "crc": 4051949222,
+      "compressed": 246,
+      "size": 1200,
+      "offset": 113180888,
+      "sha256": "b463a5051d01bddc1f5723cddc8f3d5f11a6c750106694ca4aa0c8fdc235032c"
+    },
+    {
+      "name": "esp-sr/model/wakenet_model/wn9_xiaosurou_tts2/_MODEL_INFO_",
+      "method": 8,
+      "crc": 2487721319,
+      "compressed": 42,
+      "size": 42,
+      "offset": 113181219,
+      "sha256": "f364bc607e15962a160f436121129f97a5adefbb9ebc7c19f2c4b841b282a95b"
+    },
+    {
+      "name": "esp-sr/model/wakenet_model/wn9_xiaosurou_tts2/wn9_data",
+      "method": 8,
+      "crc": 986291296,
+      "compressed": 232325,
+      "size": 289638,
+      "offset": 113181349,
+      "sha256": "1fa8f6c682bca72859869481ed6faa2d2ff96c2cca9c8e517858cef98d84b4e8"
+    }
+  ],
+  "packed_bytes": 291040,
+  "packed_sha256": "eef4e6122f6b291de95eabd47276d3bc2724ca8b82a349ab83cdd6d6e6d03795",
+  "packer_sha256": "fe753aa8e64f6442459362bb71d29ec714cb271e4aa476b5b3807864ea318346"
+}

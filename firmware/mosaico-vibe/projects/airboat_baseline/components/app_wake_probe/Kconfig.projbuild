@@ -1,0 +1,8 @@
+menu "AirBoat wake model audit"
+config AIRBOAT_WAKE_PROBE
+    bool "Run the bounded WakeNet model/resource probe at startup"
+    default n
+    help
+        W1A diagnostic only: load the embedded single model, process silence,
+        release it and repeat once. Does not open the microphone or a session.
+endmenu

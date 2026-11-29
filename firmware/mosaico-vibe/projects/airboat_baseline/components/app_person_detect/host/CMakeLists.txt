@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(airboat_detector_lifecycle LANGUAGES CXX)
+add_executable(test_lifecycle test_lifecycle.cpp ../app_person_detect.cpp)
+target_include_directories(test_lifecycle PRIVATE stubs ../include)
+target_compile_features(test_lifecycle PRIVATE cxx_std_17)
+target_compile_options(test_lifecycle PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+enable_testing()
+add_test(NAME detector_lifecycle COMMAND test_lifecycle)

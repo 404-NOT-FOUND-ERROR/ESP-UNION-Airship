@@ -1,0 +1,12 @@
+name: Source and documentation
+on: [push, pull_request]
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/verify-publication.py
+      - run: python -m unittest discover -s experience/p1-tablet/tests -p "test_*.py"

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(airboat_time_tests LANGUAGES C)
+add_executable(test_time test_time.c ../app_time.c)
+target_include_directories(test_time PRIVATE ../include)
+target_compile_options(test_time PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+enable_testing()
+add_test(NAME time_jobs COMMAND test_time)

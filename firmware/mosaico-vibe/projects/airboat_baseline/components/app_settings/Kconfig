@@ -1,0 +1,33 @@
+menu "AirBoat accepted installation"
+config AIRBOAT_ADOPT_ACCEPTED_MOTOR_ROLES
+    bool "Use the accepted M1 yaw, M2 lift and M3 propulsion airframe"
+    default y
+    help
+        Only migrate an already calibrated profile with a usable M1 yaw motor.
+        Preserve mount, polarity, neutral and nonzero power limits. Save and
+        verify before starting motion; disabled translation caps inherit M1.
+config AIRBOAT_ADOPT_ACCEPTED_FOLLOW
+    bool "Fill unconfirmed follow directions from the user's accepted installation"
+    default n
+    help
+        For this installation only: camera faces bow and negative servo offset
+        looks up. Fill missing fields in an already calibrated profile, save and
+        verify before startup; preserve every existing nonzero direction.
+config AIRBOAT_ADOPT_ACCEPTED_NEUTRAL
+    bool "Migrate legacy calibration to the accepted balanced installation"
+    default n
+    help
+        One-time project installation change, explicitly accepted by the user.
+        Applies only to an already calibrated V1/V2 profile. Save V3 and verify
+        it before starting the motor owner. Never auto-zero at subsequent boots.
+config AIRBOAT_ACCEPTED_NEUTRAL_ROLL_DEG
+    int "Accepted neutral roll (whole degrees)"
+    range -90 90
+    default 0
+    depends on AIRBOAT_ADOPT_ACCEPTED_NEUTRAL
+config AIRBOAT_ACCEPTED_NEUTRAL_PITCH_DEG
+    int "Accepted neutral pitch (whole degrees)"
+    range -75 75
+    default 0
+    depends on AIRBOAT_ADOPT_ACCEPTED_NEUTRAL
+endmenu

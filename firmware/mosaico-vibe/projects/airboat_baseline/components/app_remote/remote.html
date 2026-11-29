@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>AirBoat · 伙伴</title>
+<style>
+:root{color-scheme:dark;--orange:#ff4c01;--paper:#f5f5f2;--muted:#93938f;--surface:#181619;--line:#302b2d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#000;color:var(--paper);font:16px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif}
+button,input{font:inherit}button,button *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button{color:inherit;border:0;cursor:pointer;touch-action:manipulation}button *{pointer-events:none}button:focus-visible,input:focus-visible{outline:2px solid var(--paper);outline-offset:4px}
+button:disabled{cursor:default;opacity:.4}button:not(:disabled):active{transform:scale(.97)}[hidden]{display:none!important}
+main{max-width:520px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));min-height:100svh}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}.brand{font-size:13px;letter-spacing:.15em;font-weight:650}.pill{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.dot{width:7px;height:7px;border-radius:50%;background:#756b66;transition:background .2s,box-shadow .2s}.dot.online{background:#c6f0a6;box-shadow:0 0 12px #b5e5a122}
+h1{margin:0;font-size:clamp(28px,7.5vw,36px);font-weight:600;letter-spacing:-.04em}p{color:var(--muted);margin:10px 0 0}.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--orange);margin-bottom:14px}.pair{padding-top:9vh;animation:arrive .35s ease-out}.pair p{max-width:320px;line-height:1.9}.code{display:block;width:100%;height:78px;margin:36px 0 16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--paper);font-size:32px;letter-spacing:.45em;text-align:center;padding-left:.45em}.code::placeholder{letter-spacing:.12em;font-size:20px;color:#66616a}.primary{min-height:60px;border-radius:20px;background:var(--orange);font-size:18px;font-weight:550}.pair .primary{width:100%}.message{min-height:48px;font-size:14px;margin:16px 0 0;color:#ffac86}.guide{margin-top:48px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:20px}.guide span{color:var(--paper)}
+.controls{animation:arrive .3s ease-out}.title-row{display:flex;justify-content:space-between;align-items:center}.hint{font-size:14px;margin-top:8px}.sim{font-size:12px;color:#d9b29f;margin-top:12px}.speeds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:28px 0 22px}.speed{position:relative;height:48px;border-radius:17px;background:var(--surface);font-size:18px;transition:background .2s}.speeds .speed{font-size:16px;padding:0}.speed[aria-pressed=true]{background:#302018}.speed[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:27%;right:27%;height:3px;border-radius:8px;background:var(--orange)}
+.motors{display:grid;gap:14px}.motor-head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px;font-size:13px;letter-spacing:.06em;color:var(--muted)}.readout{font-size:12px;font-variant-numeric:tabular-nums}.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pad{min-height:78px;border-radius:23px;background:var(--surface);font-size:18px;touch-action:none;display:flex;align-items:center;justify-content:center;gap:12px;transition:background .16s,transform .16s,color .16s}.pad svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6}.pad.held{background:var(--orange);color:#fff}.pad:not(:disabled):hover{background:#292125}.pad.held:hover{background:var(--orange)}
+footer{display:grid;grid-template-columns:1fr 112px;gap:12px;margin-top:28px}.emergency{min-height:60px;border-radius:20px;background:#542117;color:#ffe2d6;font-size:18px}.status-note{font-size:13px;min-height:22px;margin-top:16px;text-align:center}.control-tip{font-size:12px;text-align:center;color:#686369;margin:22px 0 0}.state-line{transition:color .2s}.state-line.stopped{color:#ffc09f}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@media(min-width:700px){main{padding-top:40px}.pair{padding-top:70px}.pad{min-height:92px}header{margin-bottom:42px}}
+@media(max-height:760px){main{padding-top:16px}header{margin-bottom:20px}.speeds{margin:20px 0 16px}.motors{gap:10px}.pad{min-height:64px}footer{margin-top:20px}.control-tip{margin-top:16px}.pair{padding-top:6vh}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 28px;padding:5px;background:var(--surface);border-radius:20px}.tabs button{min-height:46px;background:transparent;border-radius:16px;color:var(--muted);transition:background .2s,color .2s}.tabs button[aria-selected=true]{background:#352219;color:var(--paper)}
+.album{animation:arrive .3s ease-out}.album h1{font-size:26px;letter-spacing:0}.album-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.album-tools button{min-height:44px;padding:0 15px;border-radius:14px;background:var(--surface)}.album-state{min-height:26px;font-size:14px;color:var(--paper)}.album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}.album-grid figure{margin:0;min-width:0}.album-grid img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:var(--surface);border-radius:8px}.album-grid figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:12px;color:var(--muted)}.album-grid a{color:var(--paper);text-decoration:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 4px}.album-grid svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+.companion{padding-top:16px;animation:arrive .35s ease-out}.orb{height:154px;display:grid;place-items:center;margin:18px 0 30px}.eyes{display:flex;gap:24px;animation:breathe 4s ease-in-out infinite}.eyes i{width:44px;height:66px;border-radius:26px;background:var(--orange);box-shadow:0 0 36px #ff4c0118}.scene-actions{display:grid;gap:12px;margin:30px 0 16px}.scene-actions .speed{height:56px;font-size:16px}.scene-state{color:var(--paper);min-height:30px;font-size:15px}.companion .hint{line-height:1.8}.scene-cancel{width:100%;margin-top:8px;color:var(--muted)}@keyframes breathe{50%{transform:translateY(-5px) scaleY(.96)}}
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.performance-entry{width:100%;margin:12px 0}.performance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.performance-grid button{min-height:58px;border-radius:18px;background:var(--surface);font-size:15px}.performance-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.performance-actions button{min-height:56px}.performance-status{min-height:30px;color:var(--paper)}
+.tabs button{font-size:14px}.journal{animation:arrive .3s ease-out}.journal h1{font-size:28px}
+.journal-state{min-height:28px;font-size:14px;color:var(--muted)}
+.journal-card{background:var(--surface);padding:22px;border:1px solid var(--line);border-radius:24px;margin-top:18px;animation:arrive .3s ease-out}
+.journal-card h2{font-size:20px;font-weight:550;margin:0 0 8px}.journal-meta{font-size:13px;line-height:1.8}
+.journal-quote{padding:14px 0;border-bottom:1px solid var(--line)}
+.journal textarea{display:block;width:100%;min-height:76px;resize:vertical;padding:12px;background:#080808;border:1px solid var(--line);border-radius:14px;color:var(--paper);font:inherit;margin:10px 0}
+.journal label{font-size:13px;color:var(--muted)}.journal .album-grid{margin:16px 0}.journal-card img{width:100%;border-radius:12px}
+.journal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.journal-actions button{min-height:46px;background:#302018;padding:0 16px;border-radius:14px;font-size:14px}
+.library-link{margin-top:18px;width:100%;font-size:14px}.journal-message{font-size:13px;color:#ffac86;min-height:24px}
+.radio-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.radio-heading h1{font-size:28px;margin:20px 0}.radio-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.radio-metrics article{padding:20px;border-radius:24px;background:var(--surface)}.radio-metrics strong{display:block;font-size:30px;font-weight:500;margin-bottom:8px}.radio-metrics small{color:var(--muted)}.radio-chart{width:100%;height:128px;background:var(--surface);border-radius:24px;margin-bottom:20px}.radio-chart polyline{fill:none;stroke:var(--orange);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.radio-fields{display:grid;gap:14px;margin:20px 0}.radio-fields label{display:grid;gap:8px;font-size:14px;color:var(--muted)}.radio-fields select,.radio-fields input{width:100%;min-height:48px;padding:12px;background:var(--surface);border:1px solid #38302b;border-radius:14px;color:var(--paper);font:inherit}.radio-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.radio-actions button{min-height:52px}.radio-entry{margin-top:28px;width:100%}.radio-help{color:var(--muted);font-size:13px;line-height:1.8}.radio-status{min-height:2.8em;font-size:14px;line-height:1.7}.radio-back{min-height:44px;padding:8px 14px;background:var(--surface);border-radius:14px}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">AIRBOAT</span><span class="pill"><i class="dot" id="dot"></i><span id="link">等待配对</span></span></header>
+<section class="pair" id="pair-panel">
+<div class="eyebrow">YOUR FLOATING COMPANION</div>
+<h1>把控制，交到手上。</h1><p>在 Mosaico 开启手机遥控，<br>输入屏幕上的六位配对码。</p>
+<form id="pair-form"><label for="code" hidden>六位配对码</label><input class="code" id="code" name="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" placeholder="六位配对码" required><button class="primary" id="pair-button">连接伙伴</button></form>
+<p class="message" id="pair-message" role="status" aria-live="polite"></p>
+<button type="button" class="speed library-link" id="open-library">查看已存手账</button>
+<div class="guide">手机和 Mosaico 连接<span>同一个 Wi-Fi</span>。<br>连接后，在主机点「回到伙伴」，继续看它的眼神。</div>
+</section>
+<section class="controls" id="control-panel" hidden>
+<nav class="tabs" aria-label="功能"><button type="button" id="companion-tab" aria-selected="true">伙伴</button><button type="button" id="album-tab" aria-selected="false">相册</button><button type="button" id="journal-tab" aria-selected="false">手账</button><button type="button" id="motor-tab" aria-selected="false">控制</button></nav>
+<section id="journal-panel" class="journal" hidden aria-labelledby="journal-title">
+<h1 id="journal-title">我们今天的小记录</h1>
+<p class="journal-state" id="journal-state" role="status" aria-live="polite">说“开始活动”，留下今天的小片段。</p>
+<p class="hint">“这一刻帮我记住……” · “给我拍一张” · “今天结束啦”</p>
+<p id="journal-message" class="journal-message" role="status"></p>
+<div class="album-tools">
+ <button type="button" id="journal-retry" hidden>重新同步</button>
+ <button type="button" id="journal-photo-retry" hidden>重新接收照片</button>
+ <button type="button" id="close-library" hidden>返回配对</button>
+</div>
+<label id="journal-picker" hidden>活动记录 <select id="journal-choice"></select></label>
+<div id="journal-list"></div>
+</section>
+<section id="album-panel" class="album" hidden aria-labelledby="album-title">
+<h1 id="album-title">相册</h1>
+<p id="album-state" class="album-state" role="status" aria-live="polite">还没有照片</p>
+<div class="album-tools"><button type="button" id="photo-retry" hidden>重新接收</button><button type="button" id="photo-discard" hidden>放弃待传照片</button></div>
+<div id="album-grid" class="album-grid"></div>
+</section>
+<section class="companion" id="companion-panel">
+<button type="button" class="speed performance-entry" id="open-performance">表情与动作 ↗</button>
+<div class="eyebrow">A LITTLE ADVENTURE</div><h1>一起，出去走走。</h1>
+<div class="orb" aria-hidden="true"><span class="eyes"><i></i><i></i></span></div>
+<p class="scene-state" id="scene-state" role="status" aria-live="polite">回到 Mosaico 的双眼首页，开始一次邀请。</p>
+<p class="hint">它会主动开口。听完，直接回答“走吧”或“稍后”。</p>
+<div class="scene-actions"><button type="button" class="primary" data-scene="invite">邀请一次</button><button type="button" class="speed" data-scene="invite-later 10">10 秒后邀请</button><button type="button" class="speed" data-scene="invite-later 300">5 分钟后邀请</button></div>
+<button type="button" class="speed scene-cancel" data-scene="invite-cancel">结束互动 / 取消计时</button>
+<button type="button" class="speed radio-entry" id="open-radio">热点感知实验 ↗</button>
+<button type="button" class="speed radio-entry" id="open-csi" hidden>桌面 CSI 采样 ↗</button>
+</section>
+<section id="performance-panel" hidden aria-labelledby="performance-title">
+<div class="radio-heading"><h1 id="performance-title">让它演一段。</h1><button type="button" class="radio-back" id="performance-back">返回伙伴</button></div>
+<p class="performance-status" id="performance-state" role="status" aria-live="polite">回到主机双眼首页</p>
+<div class="performance-actions"><button type="button" class="primary" id="performance-prepare" data-performance="prepare">开启动作</button><button type="button" class="speed" data-performance="stop">关闭动作</button><button type="button" class="speed" data-performance="look">认真张望</button><button type="button" class="speed" data-performance="sway">得意扭扭</button><button type="button" class="speed" data-performance="bubble">兴奋冒泡</button><button type="button" class="speed" data-performance="peek">闹别扭又偷看</button></div>
+<p class="hint" id="flight-readout"></p>
+<div class="performance-actions"><button type="button" class="speed" data-performance="head-left">舵机 −15°</button><button type="button" class="speed" data-performance="head-center">舵机回中</button><button type="button" class="speed" data-performance="head-right">舵机 +15°</button></div>
+<details id="follow-setup"><summary>跟随安装方向</summary>
+<p class="hint" id="follow-orientation">先确认镜头朝向和抬头方向</p>
+<div class="performance-actions"><button type="button" class="speed" data-performance="camera-bow">镜头朝艇头</button><button type="button" class="speed" data-performance="camera-stern">镜头朝艇尾</button><button type="button" class="speed" data-performance="head-up-positive">+15° 是抬头</button><button type="button" class="speed" data-performance="head-up-negative">−15° 是抬头</button></div></details>
+<div class="performance-actions"><button type="button" class="primary" data-performance="follow">跟着我</button><button type="button" class="speed" data-performance="unfollow">停止跟随</button></div>
+<div class="performance-actions"><button type="button" class="emergency" id="performance-estop">急停</button><button type="button" class="speed" id="performance-clear" data-performance="clear" hidden>复位</button></div>
+<p class="hint">只换表情，直接点选。</p><div class="performance-grid" id="performance-faces"></div>
+</section>
+<section id="radio-panel" hidden aria-labelledby="radio-title">
+<div class="radio-heading"><h1 id="radio-title">察觉你的脚步。</h1><button type="button" class="radio-back" id="radio-back">返回伙伴</button></div>
+<p class="hint">手机随你走动，看看它收到的热点信号如何变化。</p>
+<div class="radio-metrics"><article><strong id="radio-rssi">—</strong><small>热点信号 · dBm</small></article><article><strong id="radio-trend">积累中</strong><small>本轮变化趋势</small></article></div>
+<svg class="radio-chart" viewBox="0 0 320 128" role="img" aria-label="最近热点信号读数"><polyline id="radio-line" points=""/></svg>
+<p id="radio-status" class="radio-status" role="status" aria-live="polite">正在读取主机。</p>
+<p id="radio-current" class="hint"></p>
+<div class="radio-fields">
+<label>手机放在哪里<select id="radio-role"><option value="2">随身携带</option><option value="1">固定放置</option></select></label>
+<label>这段正在做什么<select id="radio-label"><option value="0">暂未标记</option><option value="1">安静站定</option><option value="2">走远</option><option value="3">走近</option><option value="4">原地转身</option><option value="5">手机放进口袋</option><option value="6">身体遮挡手机</option><option value="7">移动或转动主机</option></select></label>
+<label>你标记的距离 · 米<input id="radio-distance" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="留空表示未记录距离"></label>
+</div>
+<div class="radio-actions"><button type="button" class="primary" id="radio-start" disabled>开始新一轮</button><button type="button" class="speed" id="radio-mark" disabled>标记这一段</button><button type="button" class="speed" id="radio-stop" disabled>停止采集</button><button type="button" class="speed" id="radio-export" disabled>导出记录</button></div>
+<p id="radio-message" class="radio-status" role="status"></p>
+<p class="radio-help">主机固定，动力电池断开。先站定，再走远、走近；最后在原地转身或把手机放进口袋作对照。<br>主机约每半秒记录一次。停止后可导出；开始新一轮会替换主机上的上一轮记录。手机断开时继续采集，该时段标为“暂未标记”。</p>
+</section>
+<section id="csi-panel" hidden aria-labelledby="csi-title">
+<div class="radio-heading"><h1 id="csi-title">桌面 CSI 采样</h1><button type="button" class="radio-back" id="csi-back">返回伙伴</button></div>
+<p id="csi-state" class="radio-status" role="status">正在读取主机。</p>
+<p><strong id="csi-count">—</strong> 帧 <span class="hint" id="csi-time"></span></p>
+<p><label><input type="checkbox" id="csi-fixed"> 主机和头部已固定，动力与舵机已断电</label></p>
+<div class="radio-fields">
+<label>采样时限<select id="csi-duration"><option value="15">15 秒试录</option><option value="25">25 秒分段</option></select></label>
+<label>动作标签<select id="csi-label"><option value="0">未标记</option><option value="1">安静</option><option value="2">人走动</option><option value="3">主机移动</option></select></label>
+</div>
+<div class="radio-actions"><button type="button" class="primary" id="csi-start" disabled>开始采样</button><button type="button" class="speed" id="csi-stop" disabled>停止采样</button><button type="button" class="speed" id="csi-export" disabled>下载 JSONL</button></div>
+<p id="csi-message" class="radio-status" role="status"></p>
+</section>
+<section id="motor-panel" hidden>
+<div class="title-row"><h1>三路控制</h1><span class="state-line" id="state" aria-live="polite">待准备</span></div>
+<p class="hint">按住转动 · 松手停止</p><p class="sim" id="simulated" hidden>电脑预演 · 模拟电机输出</p>
+<div class="speeds" aria-label="力度"><button class="speed" type="button" data-duty="100" aria-pressed="true">10%</button><button class="speed" type="button" data-duty="200" aria-pressed="false">20%</button><button class="speed" type="button" data-duty="300" aria-pressed="false">30%</button><button class="speed" type="button" data-duty="400" aria-pressed="false">40%</button><button class="speed" type="button" data-duty="500" aria-pressed="false">50%</button><button class="speed" type="button" data-duty="600" aria-pressed="false">60%</button><button class="speed" type="button" data-duty="700" aria-pressed="false">70%</button><button class="speed" type="button" data-duty="800" aria-pressed="false">80%</button><button class="speed" type="button" data-duty="900" aria-pressed="false">90%</button><button class="speed" type="button" data-duty="1000" aria-pressed="false">100%</button></div>
+<div class="motors">
+<article><div class="motor-head"><span>M1</span><span class="readout" id="m0">静止</span></div><div class="pads"><button type="button" class="pad" data-axis="0" data-sign="-1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a7 7 0 1 1-2 7M3 8h5V3"/></svg><span>反转</span></button><button type="button" class="pad" data-axis="0" data-sign="1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7a7 7 0 1 0 2 7M21 8h-5V3"/></svg><span>正转</span></button></div></article>
+<article><div class="motor-head"><span>M2</span><span class="readout" id="m1">静止</span></div><div class="pads"><button type="button" class="pad" data-axis="1" data-sign="-1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a7 7 0 1 1-2 7M3 8h5V3"/></svg><span>反转</span></button><button type="button" class="pad" data-axis="1" data-sign="1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7a7 7 0 1 0 2 7M21 8h-5V3"/></svg><span>正转</span></button></div></article>
+<article><div class="motor-head"><span>M3</span><span class="readout" id="m2">静止</span></div><div class="pads"><button type="button" class="pad" data-axis="2" data-sign="-1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a7 7 0 1 1-2 7M3 8h5V3"/></svg><span>反转</span></button><button type="button" class="pad" data-axis="2" data-sign="1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7a7 7 0 1 0 2 7M21 8h-5V3"/></svg><span>正转</span></button></div></article>
+</div>
+<footer><button type="button" class="primary" id="primary" disabled>准备</button><button type="button" class="emergency" id="estop">急停</button></footer>
+<p class="control-tip">多指可组合三路 · 实际安装后对应艇身方向</p>
+</section>
+<p class="status-note" id="note" role="status" aria-live="polite"></p><button type="button" class="speed" id="repair" hidden style="width:100%;margin-top:16px">重新配对</button>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),pads=[...document.querySelectorAll('.pad')];
+const storageKey='airboat-remote-session-v1';
+let client=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+let token='',boot='',snapshot=null,sequence=0,seen=0,duty=100,generation=0,inflight=null;
+let queue=[],holds=new Map(),running=false,suspended=false,needsResume=false,retryMs=250;
+let controlSocket=null,controlTimer=null,controlPending=[],controlRetryAt=0,controlOpening=false;
+let tab='companion',photoFailed='',photoWork=false,albumUrls=[],albumDb;
+let journalFailed='',journalWork=false,journalUrls=[],journalEditing=false,journalPaint=0,libraryOnly=false;
+let radioView=null,radioCommands=[],radioDue=0,radioExport=null,radioHistory=[],radioSeen='';
+let csiView=null,csiCommand=null,csiJob=null,csiDue=0,csiLabel=0;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const errors={code:'配对码不一致，请重新输入。',busy:'已有手机连接。在主机关闭并重新开启遥控。',wait:'稍等片刻，再输入配对码。',closed:'本次遥控已结束。在 Mosaico 重新开启。',pair:'请在 Mosaico 重新开启并配对。',stale:'动作已停止，点准备继续。',sequence:'动作已停止，点准备继续。',prepare:'点准备，开始新一轮控制。',format:'请刷新页面，重新配对。',axis:'请刷新页面，重新配对。'};
+errors['scene-busy']='先结束当前互动或手动控制，再邀请。';
+errors['perform-busy']='回到主机双眼首页，结束对话或手动控制后再试。';
+function unhold(){for(const h of holds.values())h.element.classList.remove('held');holds.clear();}
+function remember(){
+ try{if(token)sessionStorage.setItem(storageKey,JSON.stringify({client,token,boot,sequence}));
+  else sessionStorage.removeItem(storageKey);}catch(error){/* Pairing still works without tab storage. */}
+}
+function disableControl(){
+ for(const p of pads)p.disabled=true;
+ $('primary').disabled=true;$('estop').disabled=true;
+ document.querySelectorAll('[data-scene]').forEach(b=>b.disabled=true);
+}
+function reconnect(){
+ if(!token)return;
+ radioCommands=[];radioExport=null;radioView=null;radioDue=0;
+ resetCsi();
+ closeControl();unhold();queue=[];snapshot=null;needsResume=true;generation++;
+ disableControl();$('dot').classList.remove('online');$('link').textContent='正在重连';
+ $('state').textContent='已停止';$('note').textContent='';
+}
+function render(data){
+ if(data.error==='offline'){reconnect();return;}
+ if(data.error==='pair'||data.error==='closed'||(data.boot&&data.boot!==boot)){lost(errors[data.error]||errors.pair);return;}
+ if(data.seq!==seen&&((data.seq-seen)>>>0)>=0x80000000)return;
+ seen=data.seq;if(((data.seq-sequence)>>>0)<0x80000000)sequence=data.seq;snapshot=data;remember();
+ $('state').textContent=({ready:'已准备',idle:'待准备',pending:'正在准备',estop:'急停已锁定',fault:'接口异常',closed:'连接已结束'})[data.phase]||'待准备';
+ $('state').classList.toggle('stopped',data.phase==='estop'||data.phase==='fault');
+ const ready=data.ready&&!suspended;
+ for(const p of pads)p.disabled=!ready;
+ $('primary').disabled=suspended||needsResume||data.phase==='fault'||data.phase==='closed';
+ $('primary').textContent=data.phase==='estop'?'复位':data.ready||data.phase==='pending'?'停止':'准备';
+ for(let i=0;i<3;i++)$('m'+i).textContent=data.motors[i]?(data.motors[i]>0?'正转 ':'反转 ')+Math.abs(data.motors[i]/10)+'%':'静止';
+ $('simulated').hidden=!data.simulated;
+ $('open-csi').hidden=!data.desk_csi;
+ const scene=data.experience||{},phase=scene.phase||0;
+ $('scene-state').textContent=phase===1?'约 '+Math.ceil(scene.remaining_ms/1000)+' 秒后邀请':({0:'回到 Mosaico 的双眼首页，开始一次邀请。',2:'邀请已排好，回到双眼首页。',3:'正在和你互动',4:'这轮互动已结束',5:'已结束，计时已取消',6:'这次邀请已过，准备好后再来一次。',7:'连接小智后，点邀请再试一次。'})[phase];
+ document.querySelectorAll('[data-scene]').forEach(b=>b.disabled=!token||suspended||needsResume||data.ready||data.phase==='pending'||(b.dataset.scene!=='invite-cancel'&&(phase===2||phase===3)));
+ if(data.error){$('note').textContent=errors[data.error]||'请重新准备。';unhold();}
+ if(!data.ready&&data.phase!=='pending')unhold();
+ if(data.phase==='closed')lost(errors.closed);
+ if(tab==='album'&&!photoWork)paintAlbumStatus();
+ paintJournalStatus();
+ paintPerformance();
+}
+function paintPerformance(){
+ const p=snapshot?.performance||{},online=!!token&&!suspended&&!needsResume;
+ const results=['','正在交谈或控制，稍后再演。','这次请求已过期，请再点一次。','请先在主机完成安装标定。','按安装方向摆正主机，等姿态稳定。','先开启动作。','本次表演已停止','动作准备中','推进已停 · 舵机动作中'];
+ const followNames=['','头部回中','动作已准备 · 等你入镜','跟随中','抬头对准','跟随已停'];
+ const followIssues=['','外设服务未就绪','安装方向正在保存','请先保存电机安装标定','请确认镜头朝向','请确认舵机抬头方向','请到控制→动作→安装保存三路用途，M3用于前后推进','舵机控制板未连接','等待气压高度恢复','舵机回中未启动','安装标定读取失败 · 请返回后重试','外设状态读取失败 · 请检查外设检测页','人物检测丢失 · 推进已停止','相机中断 · 推进已停止','姿态数据异常 · 推进已停止','舵机未到位 · 推进已停止','电机准备超时 · 推进已停止','电机准备中断 · 推进已停止','飞控未接收指令 · 推进已停止','跟随条件变化 · 推进已停止','舵机控制板中断 · 推进已停止','气压高度失效 · 推进已停止'];
+ $('follow-orientation').textContent=`镜头${p.follow_camera===1?'朝艇头':p.follow_camera===2?'朝艇尾':'未确认'} · 抬头${p.follow_head===1?'正向':p.follow_head===2?'反向':'未确认'}`;
+ $('performance-state').textContent=!online?'连接恢复后继续':p.follow_phase?(p.follow_phase===5&&p.follow_issue?(followIssues[p.follow_issue]||followNames[5]):followNames[p.follow_phase]):p.head_busy?'推进已停 · 舵机动作中':p.head_offset?'手动抬头 · 回到平视后可开启动作':p.active?'正在表演':p.result>0&&p.result!==6?results[p.result]:p.prepared?'动作已开启':p.available?'选个表情，或开启动作':'回到主机双眼首页';
+ if(online && p.follow_issue && p.result===4)$('performance-state').textContent=followIssues[p.follow_issue]||'跟随未启动';
+ const motors=snapshot?.motors||[0,0,0];
+ const axes='M1 '+((motors[0]||0)/10).toFixed(0)+'% · M2 '+((motors[1]||0)/10).toFixed(0)+'% · M3 '+((motors[2]||0)/10).toFixed(0)+'%';
+ $('flight-readout').textContent=[p.pose_valid?'航向 '+p.yaw.toFixed(1)+'°':'等待姿态',p.height_valid?'相对升降 '+p.height_cm.toFixed(1)+' cm':'等待高度基准',axes].join(' · ');
+ $('performance-prepare').textContent=p.prepared?'动作已开启':'开启动作';
+ for(const b of document.querySelectorAll('[data-performance]')){
+  const kind=b.dataset.performance.split(' ')[0];
+  b.disabled=!online||(kind!=='stop'&&kind!=='unfollow'&&kind!=='clear'&&!p.available)||
+   ((['look','sway','bubble','peek'].includes(kind))&&(!p.prepared||p.active))||
+   (kind==='prepare'&&(p.prepared||p.head_offset||p.head_busy))||
+   (kind.startsWith('head-')&&(!p.head_available||p.head_busy));
+ }
+ $('performance-estop').disabled=!online;
+ $('performance-clear').hidden=snapshot?.phase!=='estop';
+}
+async function exchange(body,keepalive=false,binary=false,path=binary?'/photo':'/api'){
+ const abort=new AbortController();if(!keepalive)inflight=abort;
+ const timer=setTimeout(()=>abort.abort(),binary?1500:800);
+ try{
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8','X-AirBoat-Control':'1'},body,cache:'no-store',signal:abort.signal,keepalive});
+  if(binary){
+   if(!response.ok)throw new Error('photo-unavailable');
+   return new Uint8Array(await response.arrayBuffer());
+  }
+  return await response.json();
+ }finally{clearTimeout(timer);if(inflight===abort)inflight=null;}
+}
+function frame(op){
+ if(op==='status'||op==='resume')return `${op} ${boot} ${token} ${client}`;
+ sequence=(sequence+1)>>>0;if(!sequence)sequence=1;remember();
+ let text=`${op} ${boot} ${token} ${client} ${sequence} ${snapshot?snapshot.epoch:0} ${snapshot?snapshot.ticket:0}`;
+ if(op.startsWith('invite-later '))text=`invite-later ${boot} ${token} ${client} ${sequence} ${snapshot?snapshot.epoch:0} ${snapshot?snapshot.ticket:0} ${op.split(' ')[1]}`;
+ if(op.startsWith('perform '))text=`perform ${boot} ${token} ${client} ${sequence} ${snapshot?snapshot.epoch:0} ${snapshot?snapshot.ticket:0} ${op.slice(8)}`;
+ if(op==='move'){const axis=[0,0,0];for(const h of holds.values())axis[h.axis]=h.sign*duty;text+=' '+axis.join(' ');}
+ return text;
+}
+function enqueue(op){
+ if(!token||suspended||needsResume)return;
+ if(op!=='move')unhold();
+ queue=op==='estop'||op==='stop'||op==='invite-cancel'||op==='perform stop'?[op]:[...queue.filter(x=>x!==op),op].slice(-3);
+ $('note').textContent='';
+}
+function lost(message){
+ closeControl();
+ radioCommands=[];radioExport=null;
+ resetCsi();
+ unhold();queue=[];token='';generation++;snapshot=null;needsResume=false;remember();
+ paintRadio();
+ for(const p of pads)p.disabled=true;
+ $('dot').classList.remove('online');$('link').textContent='连接已结束';$('state').textContent='已停止';
+ $('primary').disabled=true;$('estop').disabled=true;$('note').textContent=message;
+ document.querySelectorAll('[data-scene]').forEach(b=>b.disabled=true);
+ $('repair').hidden=false;if(tab==='album')paintAlbumStatus();
+ paintJournalStatus();
+}
+function crc32(bytes){
+ let crc=0xffffffff;
+ for(const value of bytes){crc^=value;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ return (~crc)>>>0;
+}
+function openAlbum(){
+ if(!albumDb)albumDb=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('airboat-album',2);
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   const photos=db.objectStoreNames.contains('photos')?request.transaction.objectStore('photos'):
+    db.createObjectStore('photos',{keyPath:'key'});
+   if(!photos.indexNames.contains('time'))photos.createIndex('time','time');
+   if(!photos.indexNames.contains('activity'))photos.createIndex('activity','activityKey');
+   if(!db.objectStoreNames.contains('activities'))db.createObjectStore('activities',{keyPath:'key'});
+  };
+  request.onsuccess=()=>resolve(request.result);request.onerror=request.onblocked=()=>reject(request.error);
+ }).catch(e=>{albumDb=null;throw e;});
+ return albumDb;
+}
+async function localTxn(name,mode,action){
+ const db=await openAlbum();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction(name,mode),request=action(transaction.objectStore(name));
+  transaction.oncomplete=()=>resolve(request.result);
+  transaction.onabort=transaction.onerror=()=>reject(transaction.error);
+ });
+}
+const albumTxn=(mode,action)=>localTxn('photos',mode,action);
+const activityTxn=(mode,action)=>localTxn('activities',mode,action);
+
+async function mutateActivity(key,change){
+ const db=await openAlbum();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction('activities','readwrite'),store=transaction.objectStore('activities');
+  const read=store.get(key);
+  read.onsuccess=()=>{
+   try{store.put(change(read.result));}catch(error){transaction.abort();}
+  };
+  transaction.oncomplete=resolve;
+  transaction.onabort=transaction.onerror=()=>reject(transaction.error);
+ });
+}
+
+async function receiveJournal(id){
+ const pairedBoot=boot,credentials=`${boot} ${token} ${client}`,epoch=generation;
+ const current=()=>token&&epoch===generation&&!suspended&&!document.hidden;
+ journalWork=true;paintJournalStatus();
+ try{
+  const event=await exchange(`journal-get ${credentials} ${id}`);
+  if(!current())return;
+  if(event.error==='journal-changed'){render(event);return;}
+  if(event.id!==id||!Number.isInteger(event.activity)||event.activity<1||
+     !['start','note','finish'].includes(event.kind)||
+     !Number.isInteger(event.age_ms)||event.age_ms<0||
+     !Number.isInteger(event.elapsed_ms)||event.elapsed_ms<0||typeof event.note!=='string')
+   throw new Error('journal-event');
+  const key=pairedBoot+'-a'+event.activity,time=Date.now()-event.age_ms;
+  await mutateActivity(key,record=>{
+   const activity=record||{key,start:time-event.elapsed_ms,end:null,duration:0,lastEvent:0,notes:[]};
+   if(id<=activity.lastEvent)return activity;
+   if(event.kind==='note')activity.notes.push({id,time,text:event.note});
+   if(event.kind==='finish'){activity.end=activity.start+event.elapsed_ms;activity.duration=event.elapsed_ms;}
+   activity.lastEvent=id;
+   return activity;
+  });
+  const saved=await activityTxn('readonly',store=>store.get(key));
+  if(!saved||saved.lastEvent<id)throw new Error('journal-readback');
+  if(!current())return;
+  const response=await exchange(`journal-ack ${credentials} ${id}`);
+  if(response.error&&response.error!=='journal-changed')throw new Error(response.error);
+  if(current())render(response);
+ }catch(error){
+  if(current())journalFailed=pairedBoot+'-'+id;
+ }finally{
+  journalWork=false;
+  paintJournalStatus();
+  if(tab==='journal')refreshJournal();
+ }
+}
+
+function duration(ms){
+ const sec=Math.floor(ms/1000),min=Math.floor(sec/60),hours=Math.floor(min/60);
+ return (hours?hours+' 小时 ':'')+(min?min%60+' 分 ':'')+sec%60+' 秒';
+}
+function make(tag,text,className){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=text;
+ if(className)el.className=className;
+ return el;
+}
+function paintJournalStatus(){
+ if(tab!=='journal')return;
+ const diary=snapshot?.journal;
+ const failed=diary?.pending&&journalFailed===boot+'-'+diary.pending;
+ const state=libraryOnly?'已保存在此浏览器':failed?'记录还在 Mosaico，点重新同步。':
+  photoWork?'正在接收照片…':journalWork?'正在同步手账…':
+  diary?.active?'记录中 · '+duration(diary.elapsed_ms):
+  '说“开始活动”，留下今天的小片段。';
+ if($('journal-state').textContent!==state)$('journal-state').textContent=state;
+ $('journal-retry').hidden=!failed||!token;
+ const photo=snapshot?.photo;
+ $('journal-photo-retry').hidden=!token||!photo?.id||photoFailed!==boot+'-'+photo.id;
+}
+function journalError(message){$('journal-message').textContent=message;}
+function refreshJournal(){
+ void paintJournal().catch(()=>journalError('此浏览器暂时无法打开手账。'));
+}
+async function paintJournal(){
+ if(tab!=='journal'||journalEditing)return;
+ const stamp=++journalPaint,selected=$('journal-choice').value;
+ const current=()=>tab==='journal'&&!journalEditing&&stamp===journalPaint;
+ const records=(await activityTxn('readonly',store=>store.getAll())).sort((a,b)=>b.start-a.start);
+ if(!current())return;
+ const activity=records.find(record=>record.key===selected)||records[0];
+ $('journal-choice').replaceChildren(...records.map(record=>{
+  const option=make('option',new Date(record.start).toLocaleString());option.value=record.key;return option;
+ }));
+ $('journal-picker').hidden=records.length<2;
+ paintJournalStatus();
+ if(!activity){
+  $('journal-list').replaceChildren(make('p','还没有活动记录。','journal-meta'));return;
+ }
+ $('journal-choice').value=activity.key;
+ const photos=await albumTxn('readonly',store=>store.index('activity').getAll(activity.key));
+ if(!current())return;
+ for(const url of journalUrls)URL.revokeObjectURL(url);
+ journalUrls=[];
+ const card=make('article',undefined,'journal-card');
+ card.append(make('h2',activity.end?'活动回顾':'这次活动'));
+ card.append(make('p',new Date(activity.start).toLocaleString()+' 开始','journal-meta'));
+ if(activity.end)card.append(make('p',new Date(activity.end).toLocaleTimeString()+' 结束 · '+duration(activity.duration),'journal-meta'));
+ for(const note of activity.notes)card.append(noteEntry(activity.key,note));
+ const gallery=make('div',undefined,'album-grid');
+ for(const photo of photos.sort((a,b)=>a.time-b.time)){
+  const item=make('figure'),image=make('img');
+  const url=URL.createObjectURL(photo.jpeg);journalUrls.push(url);
+  image.src=url;image.alt='本次活动照片';image.loading='lazy';
+  const caption=make('figcaption',new Date(photo.time).toLocaleTimeString());
+  const remove=make('button','移除照片');remove.type='button';remove.className='speed';
+  remove.addEventListener('click',async ()=>{
+   if(snapshot?.photo?.id&&photo.key===boot+'-'+snapshot.photo.id)return;
+   if(remove.dataset.confirm!=='yes'){remove.dataset.confirm='yes';remove.textContent='确认移除';return;}
+   try{await albumTxn('readwrite',store=>store.delete(photo.key));refreshJournal();}
+   catch(error){journalError('照片未移除，请重试。');}
+  });
+  caption.append(remove);item.append(image,caption);gallery.append(item);
+ }
+ if(photos.length)card.append(gallery);
+ if(activity.end){
+  const actions=make('div',undefined,'journal-actions'),download=make('button','导出手账');
+  download.type='button';
+  download.addEventListener('click',async ()=>{
+   download.disabled=true;
+   try{await exportJournal(activity,photos);}
+   catch(error){journalError('手账未导出，请重试。');}
+   finally{download.disabled=false;}
+  });
+  actions.append(download);card.append(actions);
+ }
+ $('journal-list').replaceChildren(card);
+}
+function noteEntry(key,note){
+ const entry=make('div',undefined,'journal-quote'),quote=make('p',note.edited??note.text);
+ const actions=make('div',undefined,'journal-actions'),edit=make('button','修改备注');
+ edit.type='button';actions.append(edit);
+ entry.append(make('time',new Date(note.time).toLocaleTimeString(),'journal-meta'),quote,actions);
+ edit.addEventListener('click',()=>{
+  if(journalEditing)return;
+  journalEditing=true;$('journal-choice').disabled=true;
+  const input=make('textarea'),save=make('button','保存'),cancel=make('button','取消');
+  input.value=note.edited??note.text;input.maxLength=144;input.setAttribute('aria-label','备注');
+  save.type=cancel.type='button';
+  const close=()=>{journalEditing=false;$('journal-choice').disabled=false;refreshJournal();};
+  cancel.addEventListener('click',close);
+  save.addEventListener('click',async ()=>{
+   const text=input.value.trim();
+   if(!text){journalError('请写一句备注。');return;}
+   save.disabled=cancel.disabled=true;
+   try{
+    await mutateActivity(key,record=>{
+     const target=record.notes.find(item=>item.id===note.id);
+     if(!target)throw new Error('note-missing');
+     target.edited=text;return record;
+    });
+    journalError('已保存到此浏览器。');close();
+   }catch(error){journalError('备注未保存，请重试。');}
+   finally{save.disabled=cancel.disabled=false;}
+  });
+  quote.replaceWith(input);actions.replaceChildren(save,cancel);input.focus();
+ });
+ return entry;
+}
+async function exportJournal(activity,photos){
+ const content=make('main'),start=new Date(activity.start),end=new Date(activity.end);
+ content.append(make('h1','我们今天的小记录'),
+  make('p',start.toLocaleString()+' — '+end.toLocaleTimeString()+' · '+duration(activity.duration)));
+ for(const note of activity.notes)content.append(make('p',note.edited??note.text));
+ for(const photo of photos){
+  const image=make('img');
+  image.src=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);
+   reader.readAsDataURL(photo.jpeg);
+  });
+  image.alt='本次活动照片';content.append(image);
+ }
+ const head='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我们今天的小记录</title>'+
+  '<style>body{margin:0;background:#141211;color:#fff8ee;font:17px/1.7 system-ui}main{max-width:600px;margin:auto;padding:24px}p{white-space:pre-wrap}img{display:block;width:100%;border-radius:12px;margin:16px 0}</style>';
+ const url=URL.createObjectURL(new Blob([head,content.outerHTML,'</html>'],{type:'text/html;charset=utf-8'}));
+ const link=make('a');link.href=url;link.download='AirBoat-'+start.toISOString().slice(0,10)+'-手账.html';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function paintAlbum(){
+ const files=await albumTxn('readonly',store=>store.index('time').getAll());
+ if(tab!=='album')return;
+ for(const url of albumUrls)URL.revokeObjectURL(url);
+ albumUrls=[];const items=[];
+ for(const photo of files.reverse()){
+  const url=URL.createObjectURL(photo.jpeg);albumUrls.push(url);
+  const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption'),
+   time=document.createElement('time'),download=document.createElement('a');
+  img.src=url;img.alt='Mosaico 拍摄的照片';img.loading='lazy';
+  time.dateTime=new Date(photo.time).toISOString();time.textContent=new Date(photo.time).toLocaleDateString();
+  download.href=url;download.download='airboat-'+photo.key+'.jpg';download.setAttribute('aria-label','导出 JPEG');
+  download.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg><span>导出</span>';
+  caption.append(time,download);figure.append(img,caption);items.push(figure);
+ }
+ $('album-grid').replaceChildren(...items);
+ if(!photoWork)paintAlbumStatus();
+}
+function paintAlbumStatus(){
+ const photo=snapshot?.photo,key=photo?.id?boot+'-'+photo.id:'';
+ if(photoWork)return;
+ const failed=key&&photoFailed===key;
+ $('album-state').textContent=failed?'接收未完成，照片仍在 Mosaico。':key?'有一张照片待接收。':
+  $('album-grid').childElementCount?'已保存在此浏览器':'还没有照片';
+ $('photo-retry').hidden=!failed||!token;$('photo-discard').hidden=!failed||!token;
+}
+async function receivePhoto(photo){
+ const key=boot+'-'+photo.id,credentials=`${boot} ${token} ${client}`,epoch=generation;
+ const current=()=>token&&epoch===generation&&(tab==='album'||tab==='journal')&&!suspended&&!document.hidden;
+ const valid=async record=>record?.jpeg?.size===photo.bytes&&
+  crc32(new Uint8Array(await record.jpeg.arrayBuffer()))===photo.crc;
+ photoWork=true;$('album-state').textContent='正在接收照片…';$('photo-retry').hidden=true;$('photo-discard').hidden=true;
+ try{
+  if(!Number.isInteger(photo.bytes)||photo.bytes<4||photo.bytes>262144)throw new Error('photo-size');
+  let record=await albumTxn('readonly',store=>store.get(key));
+  if(!await valid(record)){
+   const image=new Uint8Array(photo.bytes);
+   for(let offset=0;offset<image.length;offset+=4096){
+    if(!current())return;
+    const part=await exchange(`photo-get ${credentials} ${photo.id} ${offset}`,false,true);
+    if(part.length!==Math.min(4096,image.length-offset))throw new Error('photo-chunk');
+    image.set(part,offset);
+   }
+   if(image[0]!==255||image[1]!==216||image.at(-2)!==255||image.at(-1)!==217||
+      crc32(image)!==photo.crc)throw new Error('photo-data');
+   if(!current())return;
+   record={key,time:Date.now(),activityKey:photo.activity?boot+'-a'+photo.activity:null,jpeg:new Blob([image],{type:'image/jpeg'})};
+   await albumTxn('readwrite',store=>store.put(record));
+   record=await albumTxn('readonly',store=>store.get(key));
+   if(!await valid(record))throw new Error('photo-readback');
+  }
+  if(!current())return;
+  const reply=await exchange(`photo-ack ${credentials} ${photo.id} ${photo.crc}`);
+  if(reply.error)throw new Error(reply.error);
+  photoFailed='';
+  if(current()){render(reply);if(tab==='album')await paintAlbum();else refreshJournal();}
+ }catch(error){
+  if(current())photoFailed=key;
+ }finally{photoWork=false;if(tab==='album')paintAlbumStatus();paintJournalStatus();}
+}
+let discardPhoto='';
+function paintRadio(){
+ const v=radioView,busy=!!(radioCommands.length||radioExport),live=!!(token&&!suspended&&!needsResume&&v?.available);
+ $('radio-start').disabled=!live||busy||v.recording||snapshot?.ready||snapshot?.phase==='pending';
+ $('radio-mark').disabled=!live||busy||!v.recording;
+ $('radio-stop').disabled=!live||busy||!v.recording;
+ $('radio-export').disabled=!live||busy||!v.count;
+ $('radio-export').textContent=v?.recording?'停止并导出':'导出记录';
+ $('radio-role').disabled=!!v?.recording||busy;
+ if(v?.recording)$('radio-role').value=String(v.role);
+ $('radio-current').textContent=v?.recording?'当前标签：'+(['暂未标记','安静站定','走远','走近','原地转身','口袋','身体遮挡','移动主机'][v.label]||'暂未标记')+(v.distance_mm?' · '+v.distance_mm/1000+' 米':''):'';
+ $('radio-rssi').textContent=token&&v?.valid?String(v.rssi_dbm):'—';
+ $('radio-trend').textContent=!token||!v?.valid?'未知':!v.recording?'未采集':({stable:'稳定',weakening:'变弱',strengthening:'变强',unknown:'积累中'})[v.trend]||'积累中';
+ if(!token)$('radio-status').textContent='重新配对后，可继续查看并导出主机记录。';
+ else if(!v)$('radio-status').textContent='正在读取主机。';
+ else if(!v.available)$('radio-status').textContent='采样缓冲暂未就绪，重新开机后再打开。';
+ else $('radio-status').textContent=(v.simulated?'电脑预演 · ':'')+(v.recording?'正在采集':'已停止')+' · '+v.count+' 条'+(v.overwritten?' · 已覆盖 '+v.overwritten+' 条':'')+(v.valid?'':' · 等待有效热点读数');
+ if(v&&token){
+  const key=v.network_generation+':'+v.sample_seq;
+  if(key!==radioSeen){radioSeen=key;radioHistory.push(v.valid?v.rssi_dbm:null);radioHistory=radioHistory.slice(-60);}
+  const lastGap=radioHistory.lastIndexOf(null),part=radioHistory.slice(lastGap+1);
+  $('radio-line').setAttribute('points',part.map((r,i)=>`${12+(i+lastGap+1)*296/59},${116-Math.min(1,Math.max(0,(r+100)/70))*104}`).join(' '));
+ }
+}
+function queueRadio(kind,args=[]){
+ if(!token||suspended||needsResume||!radioView||radioCommands.length||radioExport)return;
+ radioCommands.push({kind,args});$('radio-message').textContent='';paintRadio();
+}
+const radioErrors={'radio-run':'记录轮次已改变，请重新选择操作。','radio-sequence':'操作状态已更新，请重试。','radio-busy':'先停止手动控制，再开始采集。','radio-memory':'采样缓冲暂未就绪，重新开机后再打开。','radio-argument':'请检查标签和距离，再试一次。'};
+async function radioStep(epoch){
+ const auth=`${boot} ${token} ${client}`;
+ if(radioExport){
+  const job=radioExport;
+  const data=await exchange(`radio-get ${auth} ${job.meta.run} ${job.cursor}`);
+  if(epoch!==generation||!token)return;
+  if(data.error){radioExport=null;radioDue=0;$('radio-message').textContent=radioErrors[data.error]||'这轮导出未完成，请重试。';paintRadio();return;}
+  if(data.run!==job.meta.run||data.gap||data.oldest!==job.meta.oldest||
+     (data.records.length&&data.records[0][0]!==job.cursor+1)){
+   radioExport=null;radioDue=0;$('radio-message').textContent='记录已改变，请重新导出。';paintRadio();return;
+  }
+  job.rows.push(...data.records);job.cursor=data.next;
+  $('radio-message').textContent=`正在接收 ${job.rows.length} / ${job.meta.count} 条`;
+  if(job.cursor>=job.meta.latest){
+   if(job.rows.length!==job.meta.count){radioExport=null;$('radio-message').textContent='记录接收未完整，请重新导出。';paintRadio();return;}
+   const fields=['id','sample_seq','read_ms','network_generation','valid','rssi_dbm','channel','bssid','ftm_responder','read_error','label','distance_mm','trend','paired'];
+   const file={schema:'airboat.hotspot-probe.v1',exported_at:new Date().toISOString(),boot,meta:job.meta,
+    measurement_age_known:false,trend_parameters:job.meta.parameters,
+    roles:{1:'fixed',2:'carried'},labels:{0:'unknown',1:'quiet',2:'away',3:'toward',4:'turn',5:'pocket',6:'occluded',7:'body-motion'},
+    trends:{0:'unknown',1:'stable',2:'weakening',3:'strengthening'},
+    records:job.rows.map(row=>Object.fromEntries(fields.map((key,i)=>[key,row[i]])))};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
+   const a=document.createElement('a');a.href=url;a.download=`airboat-hotspot-${boot.slice(0,8)}-run${job.meta.run}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+   radioExport=null;$('radio-message').textContent='记录已交给浏览器下载，主机上的本轮记录仍保留。';paintRadio();
+  }
+  return;
+ }
+ const task=radioCommands.shift();
+ const cmd=task?`radio-${task.kind==='export'?'stop':task.kind} ${auth} ${radioView.command+1} ${radioView.run} ${task.args.join(' ')}`.trim():`radio-status ${auth}`;
+ const data=await exchange(cmd);
+ if(epoch!==generation||!token)return;
+ radioDue=performance.now()+500;
+ if(data.error){radioDue=0;$('radio-message').textContent=radioErrors[data.error]||errors[data.error]||'请重新操作。';paintRadio();return;}
+ radioView=data.radio;
+ if(task?.kind==='export'&&radioView.count)radioExport={meta:{...radioView},cursor:radioView.oldest-1,rows:[]};
+ if(task?.kind==='start'){radioHistory=[];radioSeen='';$('radio-message').textContent='开始了。选择动作和距离，再点“标记这一段”。';}
+ if(task?.kind==='mark')$('radio-message').textContent='已标记，接下来采到的读数会带上这段标签。';
+ paintRadio();
+}
+$('open-radio').addEventListener('click',()=>showTab('radio'));
+$('radio-back').addEventListener('click',()=>showTab('companion'));
+$('radio-start').addEventListener('click',()=>queueRadio('start',[Number($('radio-role').value)]));
+$('radio-stop').addEventListener('click',()=>queueRadio('stop'));
+$('radio-export').addEventListener('click',()=>queueRadio('export'));
+$('radio-mark').addEventListener('click',()=>{
+ const distance=$('radio-distance').value.trim(),metres=distance===''?0:Number(distance);
+ if(!Number.isFinite(metres)||metres<0||metres>100){$('radio-message').textContent='距离填写 0–100 米，或留空。';return;}
+ queueRadio('mark',[Number($('radio-label').value),Math.round(metres*1000)]);
+});
+function resetCsi(){
+ csiView=null;csiCommand=null;csiJob=null;csiDue=0;csiLabel=0;
+ $('csi-label').value='0';$('csi-fixed').checked=false;paintCsi();
+}
+function paintCsi(){
+ const v=csiView,live=token&&!suspended&&!needsResume&&v?.available;
+ const active=v?.phase==='active',idle=['idle','frozen','failed'].includes(v?.phase);
+ $('csi-count').textContent=v?String(v.count):'—';
+ $('csi-time').textContent=active?'· 剩余 '+Math.ceil(v.remaining_ms/1000)+' 秒':'';
+ $('csi-state').textContent=!token?'未连接':!v?'正在读取主机。':!v.available?'CSI 暂不可用。':
+  ({idle:'待采样',pending:'正在启动',active:'正在采样 · '+['未标记','安静','人走动','主机移动'][v.label],
+   stopping:'正在封存',frozen:'已封存',failed:'启动失败'})[v.phase]+
+   (v.error?' · '+v.error:'')+(v.phase==='frozen'&&v.reason?(' · '+
+     ({requested:'手动停止','time-limit':'到达时限','buffer-full':'达到帧数上限',disconnect:'断网',
+       reconfigure:'网络设置变化','source-changed':'热点或信道变化','control-prepared':'控制已准备'}[v.reason]||v.reason)):'');
+ $('csi-start').disabled=!live||!idle||!!csiJob||!!csiCommand||!$('csi-fixed').checked||
+  snapshot?.ready||snapshot?.phase==='pending';
+ $('csi-stop').disabled=!live||!active||!!csiCommand;
+ $('csi-export').disabled=!live||v.phase!=='frozen'||!v.exportable||!!csiJob||!!csiCommand;
+ $('csi-label').disabled=!live||!active;
+ $('csi-duration').disabled=!idle||!!csiJob;
+}
+async function csiStep(epoch){
+ const auth=`${boot} ${token} ${client}`;
+ if(csiJob){
+  const j=csiJob;
+  try{
+   const part=await exchange(`csi-get ${auth} ${j.run} ${j.cursor}`,false,true,'/csi');
+   if(generation!==epoch||csiJob!==j)return;
+   const raw=new TextDecoder('utf-8',{fatal:true}).decode(part),lines=raw.trimEnd().split('\n');
+   if(!raw.endsWith('\n')||lines.length!==Math.min(2,j.count+2-j.cursor))throw new Error('csi-chunk');
+   for(const text of lines){
+    const row=JSON.parse(text),i=j.cursor++;
+    if(i===0){
+     if(row.schema!=='airboat.csi.session.v1'||row.run!==j.run||row.boot_id!==boot||row.simulated!==false)throw new Error('csi-header');
+    }else if(i===j.count+1){
+     if(row.schema!=='airboat.csi.end.v1'||row.exported_frames!==j.count||
+       row.accepted!==row.exported_frames+row.queued+row.discarded)throw new Error('csi-end');
+    }else{
+     if(row.schema!=='airboat.csi.raw.v1'||row.run!==j.run||!Number.isInteger(row.id)||row.id<=j.lastId)
+       throw new Error('csi-frame');
+     j.lastId=row.id;
+    }
+   }
+   j.parts.push(part);
+   if(j.cursor===j.count+2){
+    const url=URL.createObjectURL(new Blob(j.parts,{type:'application/x-ndjson'}));
+    const a=document.createElement('a');a.href=url;a.download=`airboat-csi-${boot}-${j.run}.jsonl`;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    csiJob=null;$('csi-message').textContent='文件已交给浏览器下载。';paintCsi();
+   }else $('csi-message').textContent=`正在接收 ${Math.min(j.count,j.cursor-1)} / ${j.count} 帧`;
+  }catch(error){if(generation===epoch){csiJob=null;$('csi-message').textContent='接收未完成，可再次下载。';paintCsi();}}
+  return;
+ }
+ const task=csiCommand;csiCommand=null;
+ const status=`csi-status ${auth}`;
+ const request=task?.kind==='start'?`csi-start ${auth} ${csiView.run} ${task.seconds} 1`:
+  task?.kind==='stop'?`csi-stop ${auth} ${csiView.run}`:
+  csiView?.phase==='active'&&tab==='csi'&&(csiLabel||csiView.label)?
+    `csi-mark ${auth} ${csiView.run} ${csiLabel}`:status;
+ const data=await exchange(request);
+ if(generation!==epoch||!token)return;
+ csiDue=performance.now()+500;
+ if(data.error){
+  if(data.error==='pair'||data.error==='closed'||data.error==='offline')render(data);
+  else if(task)$('csi-message').textContent=data.error==='csi-motion'?'先停止手动控制。':'操作未提交，请重试。';
+ }else if(data.csi){
+  if(data.csi.run!==csiView?.run||data.csi.phase!=='active'){csiLabel=0;$('csi-label').value='0';}
+  csiView=data.csi;
+ }
+ paintCsi();
+}
+$('open-csi').addEventListener('click',()=>showTab('csi'));
+$('csi-back').addEventListener('click',()=>showTab('companion'));
+$('csi-fixed').addEventListener('change',paintCsi);
+$('csi-label').addEventListener('change',()=>{csiLabel=Number($('csi-label').value);csiDue=0;});
+$('csi-start').addEventListener('click',()=>{
+ if(!$('csi-start').disabled){
+  if(csiView.exportable&&!confirm('开始新一轮会替换主机中的上次记录。继续？'))return;
+  csiCommand={kind:'start',seconds:Number($('csi-duration').value)};$('csi-message').textContent='';paintCsi();
+ }
+});
+$('csi-stop').addEventListener('click',()=>{
+ if(!$('csi-stop').disabled){csiCommand={kind:'stop'};paintCsi();}
+});
+$('csi-export').addEventListener('click',()=>{
+ if(!$('csi-export').disabled){csiJob={run:csiView.run,count:csiView.count,cursor:0,lastId:0,parts:[]};paintCsi();}
+});
+async function loop(){
+ if(running)return;running=true;
+ try{while(token){
+  if(document.hidden||suspended){await pause(60);continue;}
+  if(tab==='motor'&&!needsResume){
+   if(!controlSocket&&!controlOpening&&performance.now()>=controlRetryAt)openControl();
+   if(controlSocket||controlOpening){await pause(20);continue;}
+  }
+  const frameStarted=performance.now();
+  const thisGeneration=generation;
+  if(needsResume){
+   try{
+    const data=await exchange(frame('resume'));
+    if(thisGeneration!==generation||!token)continue;
+    if(data.error==='offline')throw new Error('offline');
+    if(data.error){lost(errors[data.error]||errors.pair);continue;}
+    needsResume=false;retryMs=250;photoFailed='';journalFailed='';seen=data.seq;
+    $('dot').classList.add('online');$('link').textContent='已连接';
+    $('repair').hidden=true;$('estop').disabled=false;
+    $('note').textContent='';render(data);
+   }catch(error){
+    if(thisGeneration===generation&&token){await pause(retryMs);retryMs=Math.min(2000,retryMs*2);}
+   }
+   continue;
+  }
+  const op=queue.shift()||(holds.size&&snapshot&&snapshot.ready?'move':'status');
+  const photo=snapshot?.photo;
+  if(op==='status'&&tab!=='motor'&&snapshot?.phase==='idle'&&snapshot.journal?.pending&&
+      journalFailed!==boot+'-'+snapshot.journal.pending){
+   await receiveJournal(snapshot.journal.pending);await pause(50);continue;
+  }
+  if(op==='status'&&(tab==='album'||tab==='journal')&&photo?.id&&snapshot.phase==='idle'){
+   if(discardPhoto===boot+'-'+photo.id){
+    discardPhoto='';
+    try{const data=await exchange(`photo-discard ${boot} ${token} ${client} ${photo.id}`);
+     if(thisGeneration===generation&&token)render(data);
+    }catch(error){paintAlbumStatus();}
+   }else if(photoFailed!==boot+'-'+photo.id){
+    await receivePhoto(photo);await pause(50);continue;
+   }
+  }
+  try{const data=await exchange(frame(op));if(thisGeneration===generation&&token){render(data);
+   if(token&&op==='status'&&(radioCommands.length||radioExport||(tab==='radio'&&performance.now()>=radioDue)))await radioStep(thisGeneration);
+   if(token&&thisGeneration===generation&&op==='status'&&(csiCommand||csiJob||
+     (tab==='csi'&&snapshot?.desk_csi&&performance.now()>=csiDue)))await csiStep(thisGeneration);
+  }}
+  catch(error){if(thisGeneration===generation&&token)reconnect();}
+  await pause(Math.max(0,50-(performance.now()-frameStarted)));
+ }}finally{running=false;}
+}
+$('pair-form').addEventListener('submit',async event=>{
+ event.preventDefault();if(!/^[0-9]{6}$/.test($('code').value))return;
+ $('pair-button').disabled=true;$('pair-message').textContent='正在连接';
+ try{
+  const data=await exchange(`pair ${client} ${$('code').value}`);
+  if(data.error){$('pair-message').textContent=errors[data.error]||'请重新连接。';return;}
+  token=data.token;boot=data.boot;sequence=seen=data.seq;generation++;suspended=false;needsResume=false;retryMs=250;photoFailed='';discardPhoto='';journalFailed='';remember();
+  radioView=null;radioCommands=[];radioExport=null;radioHistory=[];radioSeen='';radioDue=0;paintRadio();
+  resetCsi();
+  $('code').value='';$('pair-panel').hidden=true;$('control-panel').hidden=false;
+  $('dot').classList.add('online');$('link').textContent='已连接';$('repair').hidden=true;$('estop').disabled=false;render(data);void loop();
+ }catch(error){$('pair-message').textContent='在 Mosaico 开启遥控后，再连接。';}
+ finally{$('pair-button').disabled=false;}
+});
+function closeControl(){
+ const socket=controlSocket;controlSocket=null;controlOpening=false;controlPending=[];
+ clearInterval(controlTimer);controlTimer=null;
+ if(socket){socket.onclose=socket.onerror=socket.onmessage=null;socket.close();}
+}
+function openControl(){
+ if(!token||suspended||document.hidden||needsResume||tab!=='motor')return;
+ controlOpening=true;const epoch=generation;
+ const socket=new WebSocket(`ws://${location.host}/control`);controlSocket=socket;
+ const failed=()=>{
+  if(controlSocket!==socket)return;
+  closeControl();controlRetryAt=performance.now()+1500;
+  if(epoch===generation&&token)reconnect();
+ };
+ socket.onopen=()=>{
+  if(epoch!==generation||suspended||tab!=='motor'){closeControl();return;}
+  controlOpening=false;
+  const send=()=>{
+   if(controlSocket!==socket||socket.readyState!==WebSocket.OPEN||suspended||needsResume||document.hidden)return;
+   const now=performance.now();
+   if(controlPending.length&&now-controlPending[0].at>600){failed();return;}
+   if(controlPending.length>=12||socket.bufferedAmount>2048)return;
+   const op=queue.shift()||(holds.size&&snapshot?.ready?'move':'status');
+   controlPending.push({op,at:now});socket.send(frame(op));
+  };
+  send();controlTimer=setInterval(send,25);
+ };
+ socket.onmessage=event=>{
+  if(controlSocket!==socket||epoch!==generation)return;
+  controlPending.shift();
+  try{render(JSON.parse(event.data));}catch(error){failed();}
+ };
+ socket.onerror=failed;socket.onclose=failed;
+}
+for(const p of pads){
+ p.addEventListener('pointerdown',event=>{
+  if(p.disabled||!snapshot?.ready||suspended||needsResume)return;
+  const axis=Number(p.dataset.axis);if([...holds.values()].some(x=>x.axis===axis))return;
+  event.preventDefault();p.setPointerCapture(event.pointerId);
+  holds.set(event.pointerId,{axis,sign:Number(p.dataset.sign),element:p});p.classList.add('held');$('note').textContent='';
+ });
+ p.addEventListener('pointermove',event=>{
+  if(!holds.has(event.pointerId))return;const r=p.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>=r.right||event.clientY<r.top||event.clientY>=r.bottom)releasePointer(event.pointerId);
+ });
+ p.addEventListener('lostpointercapture',event=>releasePointer(event.pointerId));
+ p.addEventListener('contextmenu',event=>event.preventDefault());
+}
+function releasePointer(id){
+ const h=holds.get(id);if(!h)return;h.element.classList.remove('held');holds.delete(id);
+ if(!holds.size)enqueue('release');
+}
+document.addEventListener('pointerup',event=>releasePointer(event.pointerId));
+document.addEventListener('pointercancel',event=>{if(holds.has(event.pointerId)){unhold();enqueue('release');}});
+for(const name of ['contextmenu','selectstart','dragstart'])document.addEventListener(name,event=>{
+ if(event.target instanceof Element&&event.target.closest('button'))event.preventDefault();
+});
+document.querySelectorAll('[data-duty]').forEach(button=>button.addEventListener('click',()=>{
+ if(holds.size)enqueue('release');duty=Number(button.dataset.duty);
+ document.querySelectorAll('[data-duty]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+}));
+$('primary').addEventListener('click',()=>enqueue(snapshot?.phase==='estop'?'clear':snapshot?.ready||snapshot?.phase==='pending'?'stop':'prepare'));
+document.querySelectorAll('[data-scene]').forEach(b=>b.addEventListener('click',()=>enqueue(b.dataset.scene)));
+const faceNames=[['idle','待机'],['happy','开心'],['laughing','大笑'],['funny','搞怪'],['loving','撒娇'],['embarrassed','害羞'],['confident','得意'],['delicious','好吃'],['sad','难过'],['crying','哭泣'],['sleepy','困了'],['silly','呆萌'],['angry','生气'],['surprised','惊喜'],['shocked','震惊'],['thinking','思考'],['winking','眨眼'],['relaxed','放松'],['confused','疑惑'],['neutral','平静'],['insert','插话'],['look_left','左看'],['look_right','右看'],['look_around','张望'],['question','好奇'],['beat_swing','摇摆'],['eat','吃东西'],['tried','疲惫']];
+for(const [name,label] of faceNames){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.performance='face '+name;$('performance-faces').append(b);}
+document.querySelectorAll('[data-performance]').forEach(b=>b.addEventListener('click',()=>enqueue('perform '+b.dataset.performance)));
+$('performance-estop').addEventListener('click',()=>enqueue('estop'));
+$('open-performance').addEventListener('click',()=>showTab('performance'));
+$('performance-back').addEventListener('click',()=>showTab('companion'));
+function showTab(next){
+ if(next===tab)return;
+ closeControl();unhold();if(token&&tab==='motor')enqueue('stop');else if(token&&next==='motor')enqueue('invite-cancel');
+ if(tab==='journal'){
+  journalEditing=false;$('journal-choice').disabled=false;
+  for(const url of journalUrls)URL.revokeObjectURL(url);
+  journalUrls=[];
+ }
+ tab=next;
+ if(tab!=='csi'){csiCommand=null;csiLabel=0;$('csi-label').value='0';}
+ for(const name of ['motor','companion','album','journal','radio','csi','performance']){
+  $(name+'-panel').hidden=name!==tab;if($(name+'-tab'))$(name+'-tab').setAttribute('aria-selected',String(name===tab));
+ }
+ if(tab==='album')void paintAlbum().catch(()=>{$('album-state').textContent='此浏览器暂时无法打开相册。';});
+ if(tab==='journal')refreshJournal();
+ if(tab==='radio'){radioDue=0;paintRadio();}
+ if(tab==='csi'){csiDue=0;paintCsi();}
+ if(tab==='performance')paintPerformance();
+}
+for(const name of ['motor','companion','album','journal'])$(name+'-tab').addEventListener('click',()=>showTab(name));
+$('photo-retry').addEventListener('click',()=>{photoFailed='';paintAlbumStatus();});
+$('journal-retry').addEventListener('click',()=>{journalFailed='';paintJournalStatus();});
+$('journal-photo-retry').addEventListener('click',()=>{photoFailed='';paintJournalStatus();});
+$('journal-choice').addEventListener('change',refreshJournal);
+$('open-library').addEventListener('click',()=>{
+ if(libraryOnly||token)return;
+ libraryOnly=true;
+ $('pair-panel').hidden=true;$('control-panel').hidden=false;
+ document.querySelector('.tabs').hidden=true;$('repair').hidden=true;$('close-library').hidden=false;
+ showTab('journal');refreshJournal();
+});
+$('close-library').addEventListener('click',()=>{
+ libraryOnly=false;
+ showTab('companion');document.querySelector('.tabs').hidden=false;
+ $('close-library').hidden=true;$('control-panel').hidden=true;$('pair-panel').hidden=false;
+});
+$('photo-discard').addEventListener('click',()=>{if(snapshot?.photo?.id)discardPhoto=boot+'-'+snapshot.photo.id;});
+$('estop').addEventListener('click',()=>enqueue('estop'));
+$('repair').addEventListener('click',()=>{
+ $('control-panel').hidden=true;$('pair-panel').hidden=false;$('pair-message').textContent='在主机关闭并重新开启遥控，再输入新配对码。';$('link').textContent='等待配对';
+});
+function suspend(){
+ if(!token)return;
+ const motorActive=snapshot?.ready||snapshot?.phase==='pending'||holds.size;
+ const packet=motorActive?frame('stop'):null;
+ suspended=true;reconnect();if(inflight)inflight.abort();
+ if(packet)void exchange(packet,true).catch(()=>{});
+ $('link').textContent='已暂停';
+}
+function resume(){
+ if(document.hidden||!token)return;
+ suspended=false;retryMs=250;void loop();
+}
+window.addEventListener('blur',suspend);window.addEventListener('pagehide',suspend);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});
+window.addEventListener('focus',resume);window.addEventListener('pageshow',resume);
+window.addEventListener('offline',()=>{suspend();$('link').textContent='等待网络';});
+window.addEventListener('online',resume);
+try{
+ const saved=JSON.parse(sessionStorage.getItem(storageKey));
+ if(saved&&[saved.client,saved.token,saved.boot].every(x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x))&&
+    Number.isInteger(saved.sequence)&&saved.sequence>=0&&saved.sequence<=0xffffffff){
+  ({client,token,boot,sequence}=saved);seen=sequence;
+  $('pair-panel').hidden=true;$('control-panel').hidden=false;reconnect();void loop();
+ }
+}catch(error){/* A fresh tab starts with the normal pairing form. */}
+})();
+</script>
+</body>
+</html>

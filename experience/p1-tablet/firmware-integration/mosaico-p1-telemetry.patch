@@ -1,0 +1,199 @@
+diff --git a/components/app_airboat_ui/app_airboat_ui.c b/components/app_airboat_ui/app_airboat_ui.c
+index 497a65c..b60acde 100644
+--- a/components/app_airboat_ui/app_airboat_ui.c
++++ b/components/app_airboat_ui/app_airboat_ui.c
+@@ -82,2 +82,3 @@ struct app_airboat_ui {
+     app_expression_player_snapshot_t face_snapshot;
++    app_remote_workbench_t workbench;
+     const char *pending_emote;
+@@ -568,2 +569,35 @@ static void airboat_tick(esp_gsp_handle_t ui, void *ctx)
+     app_expression_view_read(state->face, &state->face_snapshot);
++    app_remote_workbench_t *workbench = &state->workbench;
++    const app_expression_player_snapshot_t *face = &state->face_snapshot;
++    const app_companion_emote_t *emote = app_companion_assets_find(face->emote);
++    workbench->catalog = app_companion_catalog_sha256();
++    workbench->semantic = face->emote;
++    workbench->generation = face->generation;
++    workbench->frame = face->frame;
++    workbench->frames = face->frames;
++    workbench->listen_frame = face->listen_frame;
++    workbench->fps = emote && emote->period_ms ? 1000U / emote->period_ms : 25U;
++    workbench->active = face->active && !face->failed && state->home_open;
++    workbench->playing = face->playing;
++    workbench->loop = emote && emote->loop;
++    workbench->listening = face->listening;
++    /* The shipped Square Pop pack uses complete, unmirrored face frames. */
++    workbench->mirror = false;
++    if (workbench->turn != state->dialogue.generation || workbench->revision != state->dialogue.revision) {
++        workbench->turn = state->dialogue.generation;
++        workbench->revision = state->dialogue.revision;
++        memcpy(workbench->input, state->dialogue.user, sizeof(workbench->input));
++        memcpy(workbench->output, state->dialogue.assistant, sizeof(workbench->output));
++    }
++    const char *voice_phase = "idle";
++    switch (state->chat.voice_state) {
++    case APP_XIAOZHI_VOICE_LISTENING: voice_phase = "listening"; break;
++    case APP_XIAOZHI_VOICE_SENDING:
++    case APP_XIAOZHI_VOICE_THINKING: voice_phase = "thinking"; break;
++    case APP_XIAOZHI_VOICE_SPEAKING:
++    case APP_XIAOZHI_VOICE_DRAINING: voice_phase = "speaking"; break;
++    default: break;
++    }
++    strcpy(workbench->phase, voice_phase);
++    app_remote_publish_workbench(state->remote.service, workbench);
+     /* Idle expressions speak for themselves; show only active conversation state. */
+diff --git a/components/app_companion_assets/include/app_companion_assets.h b/components/app_companion_assets/include/app_companion_assets.h
+index 22cab45..3598672 100644
+--- a/components/app_companion_assets/include/app_companion_assets.h
++++ b/components/app_companion_assets/include/app_companion_assets.h
+@@ -32 +32,2 @@ size_t app_companion_assets_count(void);
+ const app_companion_emote_t *app_companion_assets_at(size_t index);
++const char *app_companion_catalog_sha256(void);
+diff --git a/components/app_companion_assets/tools/embed_square.py b/components/app_companion_assets/tools/embed_square.py
+index 656984b..2c1155c 100644
+--- a/components/app_companion_assets/tools/embed_square.py
++++ b/components/app_companion_assets/tools/embed_square.py
+@@ -73,2 +73,3 @@ def generate(root: Path, output: Path):
+     out.append('const app_face_pack_t *app_companion_face_pack(void) { return &pack; }')
++    out.append(f'const char *app_companion_catalog_sha256(void) {{ return "{EXPECTED}"; }}')
+     out.append('static const app_companion_asset_t square_asset = {square_data,sizeof(square_data),"square-pop.afm"};')
+diff --git a/components/app_remote/host/test_protocol.c b/components/app_remote/host/test_protocol.c
+index ae70b95..c9667dc 100644
+--- a/components/app_remote/host/test_protocol.c
++++ b/components/app_remote/host/test_protocol.c
+@@ -48,2 +48,24 @@ int main(void)
+     struct app_remote s;
++    init(&s,0);
++    s.workbench.catalog = "sample";
++    s.workbench.semantic = "happy";
++    s.workbench.active = true;
++    strcpy(s.workbench.phase,"speaking");
++    strcpy(s.workbench.input,"hello \"friend\"");
++    strcpy(s.workbench.output,"hi\nthere");
++    snprintf(frame,sizeof(frame),"workbench %s %s 22222222222222222222222222222222",s.boot,s.token);
++    assert(remote_core_request(&s,frame,strlen(frame),response,sizeof(response),0)==403);
++    assert(!strstr(response,"friend"));
++    assert(pair(&s,0)==200 && !strstr(response,"friend") && strstr(response,"\"workbench\":true"));
++    snprintf(frame,sizeof(frame),"workbench %s %s %s",s.boot,s.token,s.client);
++    const uint32_t workbench_ticket = s.ticket;
++    assert(remote_core_request(&s,frame,strlen(frame),response,sizeof(response),1)==200);
++    assert(strstr(response,"\"semantic\":\"happy\"") && strstr(response,"hello \\\"friend\\\""));
++    assert(strstr(response,"hi\\nthere") && s.ticket==workbench_ticket);
++    for (size_t i = 0; i < sizeof(s.workbench.input)-1U; ++i) {
++        s.workbench.input[i]='"'; s.workbench.output[i]='\\';
++    }
++    assert(remote_core_request(&s,frame,strlen(frame),response,sizeof(response),1)==200);
++    assert(strlen(response) < sizeof(response) && strcmp(response+strlen(response)-3U,"\"}}")==0);
++    puts("remote: authenticated workbench snapshot, JSON escaping and bounded response passed");
+     init(&s,100);remote_core_tick(&s,120099);assert(s.desired);
+diff --git a/components/app_remote/include/app_remote.h b/components/app_remote/include/app_remote.h
+index fcb1b67..d567dc7 100644
+--- a/components/app_remote/include/app_remote.h
++++ b/components/app_remote/include/app_remote.h
+@@ -40,2 +40,12 @@ bool app_remote_take_performance(app_remote_handle_t handle, app_remote_performa
+ void app_remote_publish_performance(app_remote_handle_t handle, const app_remote_performance_snapshot_t *snapshot);
++typedef struct {
++    const char *catalog, *semantic; /* Immutable application-lifetime strings. */
++    uint32_t generation, turn, revision;
++    uint16_t frame, frames, listen_frame;
++    uint8_t fps;
++    bool active, playing, listening, mirror, loop;
++    char phase[12], input[384], output[384];
++} app_remote_workbench_t;
++/** UI owner publishes a read-only snapshot for authenticated workbench requests. */
++void app_remote_publish_workbench(app_remote_handle_t handle, const app_remote_workbench_t *snapshot);
+ /** Quiesce UI callers first; timeout retains the handle/resources for retry. */
+diff --git a/components/app_remote/private/remote_internal.h b/components/app_remote/private/remote_internal.h
+index 75c137f..7a00149 100644
+--- a/components/app_remote/private/remote_internal.h
++++ b/components/app_remote/private/remote_internal.h
+@@ -48,2 +48,3 @@ struct app_remote {
+     app_remote_performance_snapshot_t performance;
++    app_remote_workbench_t workbench;
+     uint32_t performance_sequence;
+diff --git a/components/app_remote/remote_protocol.c b/components/app_remote/remote_protocol.c
+index e5ace2f..5e724a7 100644
+--- a/components/app_remote/remote_protocol.c
++++ b/components/app_remote/remote_protocol.c
+@@ -196,3 +196,3 @@ void remote_core_status(struct app_remote *s, char *response, size_t capacity,
+         "\"photo\":{\"id\":%lu,\"bytes\":%lu,\"crc\":%lu,\"activity\":%lu},"
+-        "\"journal\":{\"pending\":%lu,\"active\":%lu,\"elapsed_ms\":%lu}}",
++        "\"journal\":{\"pending\":%lu,\"active\":%lu,\"elapsed_ms\":%lu},\"workbench\":true}",
+         error, phase, s->boot, include_token ? s->token : "",
+@@ -230,2 +230,56 @@ static int reply(struct app_remote *s, char *out, size_t size, int code, const c
+ 
++static size_t workbench_text(char *out, size_t limit, const char *text, size_t bytes)
++{
++    size_t used = 0;
++    for (size_t at = 0; at < bytes && text[at];) {
++        const unsigned char ch = (unsigned char)text[at];
++        const size_t codepoint = ch < 0x80U ? 1U : ch < 0xe0U ? 2U : ch < 0xf0U ? 3U : 4U;
++        const bool escape = ch == '"' || ch == '\\';
++        const size_t encoded = ch < 0x20U || escape ? 2U : codepoint;
++        if (used + encoded > limit || at + codepoint > bytes) break;
++        if (ch < 0x20U) {
++            out[used++] = '\\';
++            out[used++] = ch == '\n' ? 'n' : ch == '\r' ? 'r' : 't';
++        } else {
++            if (escape) out[used++] = '\\';
++            memcpy(out + used, text + at, codepoint);
++            used += codepoint;
++        }
++        at += codepoint;
++    }
++    return used;
++}
++
++static int workbench_snapshot(const struct app_remote *s, char *out, size_t size)
++{
++    const app_remote_workbench_t *w = &s->workbench;
++    const int head = snprintf(out, size,
++        "{\"face\":{\"catalog\":\"%s\",\"semantic\":\"%s\",\"generation\":%lu,"
++        "\"frame\":%u,\"frames\":%u,\"fps\":%u,\"active\":%s,\"playing\":%s,"
++        "\"listening\":%s,\"listen_frame\":%u,\"mirror\":%s,\"loop\":%s},"
++        "\"dialogue\":{\"phase\":\"%s\",\"turn\":%lu,\"revision\":%lu,\"input\":\"",
++        w->catalog ? w->catalog : "", w->semantic ? w->semantic : "",
++        (unsigned long)w->generation, (unsigned)w->frame, (unsigned)w->frames, (unsigned)w->fps,
++        w->active ? "true" : "false", w->playing ? "true" : "false",
++        w->listening ? "true" : "false", (unsigned)w->listen_frame, w->mirror ? "true" : "false",
++        w->loop ? "true" : "false",
++        w->phase, (unsigned long)w->turn, (unsigned long)w->revision);
++    const char separator[] = "\",\"output\":\"";
++    const char end[] = "\"}}";
++    if (head < 0 || (size_t)head + sizeof(separator) + sizeof(end) >= size) {
++        snprintf(out, size, "{\"error\":\"workbench-size\"}");
++        return 500;
++    }
++    size_t used = (size_t)head;
++    const size_t limit = size - used - (sizeof(separator) - 1U) - sizeof(end);
++    const size_t input_limit = limit / 2U;
++    const size_t input = workbench_text(out + used, input_limit, w->input, sizeof(w->input));
++    used += input;
++    memcpy(out + used, separator, sizeof(separator) - 1U);
++    used += sizeof(separator) - 1U;
++    used += workbench_text(out + used, limit - input, w->output, sizeof(w->output));
++    memcpy(out + used, end, sizeof(end));
++    return 200;
++}
++
+ static int request_frame(struct app_remote *s, const char *body, size_t bytes,
+@@ -258,2 +312,4 @@ static int request_frame(struct app_remote *s, const char *body, size_t bytes,
+     if (!session_matches(s,&c)) return reply(s, response, capacity, 403, "pair", now, false);
++    if (!stream && equal(op, "workbench") && done(c))
++        return workbench_snapshot(s, response, capacity);
+     if (equal(op, "resume") && done(c)) {
+diff --git a/components/app_remote/remote_service.c b/components/app_remote/remote_service.c
+index ca650ad..c622425 100644
+--- a/components/app_remote/remote_service.c
++++ b/components/app_remote/remote_service.c
+@@ -150,2 +150,10 @@ void app_remote_publish_performance(app_remote_handle_t s, const app_remote_perf
+ 
++void app_remote_publish_workbench(app_remote_handle_t s, const app_remote_workbench_t *snapshot)
++{
++    if (!s || !snapshot) return;
++    remote_os_lock(s->os);
++    s->workbench = *snapshot;
++    remote_os_unlock(s->os);
++}
++
+ bool app_remote_offer_photo(void *handle, uint8_t *data, size_t size)

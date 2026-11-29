@@ -1,0 +1,64 @@
+{
+  "baseline_version": "1.54.0",
+  "application_source": {
+    "recorded_input_count": 1298,
+    "matching_build_inputs": 1297,
+    "publication_changes": [
+      "README.md"
+    ],
+    "executable_source_and_assets_identical": true
+  },
+  "s31_build": {
+    "result": "passed",
+    "runner": "20261129-063534-build-23392",
+    "target": "esp32s31",
+    "sdk_commit": "7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe",
+    "warnings": 2,
+    "image_bytes": 13548720,
+    "app_free_bytes": 17232,
+    "image_sha256": "08d35161c4f96d46bfe3dcc68a03e09a0038e71de0abbcc5eed484ebf7932c1f",
+    "matches_recorded_1_54_0_image": true
+  },
+  "public_source_host_tests": [
+    {
+      "test": "flight-host",
+      "passed": true,
+      "summary": "{\"status\":\"passed\",\"groups\":28}"
+    },
+    {
+      "test": "follow-core",
+      "passed": true,
+      "summary": "PASS lock, yaw, advance/retreat, stale/invalid stop, tilt-first, distinct post-settle frames and measured capture-age replay"
+    },
+    {
+      "test": "motion-host",
+      "passed": true,
+      "summary": "motion foundation: 15 integrated test groups passed (real estimator/arbiter/safety/PC worker + simulated HAL)"
+    },
+    {
+      "test": "choreography",
+      "passed": true,
+      "summary": "PASS rereading a frozen pose cannot count as fresh arrival evidence"
+    },
+    {
+      "test": "plant",
+      "passed": true,
+      "summary": "PASS inertial plant action=3 measured stages=4 elapsed=28.48s yaw=0.81 h=0.00"
+    }
+  ],
+  "p1_proxy_tests": {
+    "passed": 4,
+    "total": 4
+  },
+  "expression_release": {
+    "result": "passed",
+    "semantic_entries": 29,
+    "local_links_checked": 598
+  },
+  "secret_scan": {
+    "text_files": 2910,
+    "credential_findings": 0,
+    "test_fixture_marker": 1
+  },
+  "device_operations_this_publication": false
+}

@@ -1,0 +1,19 @@
+menu "AirBoat local vision"
+
+config AIRBOAT_CAMERA_PROBE
+    bool "Run a bounded camera/person-detection session after UI startup"
+    default n
+    help
+        Open the left camera through the BSP, convert UYVY to upright BGR888,
+        run local pedestrian detection, and close capture after 120 frames.
+        This diagnostic profile has no motor, servo, audio or network consumer.
+
+config AIRBOAT_CAMERA_PREVIEW
+    bool "Enable the on-demand P1B camera selection page"
+    depends on !AIRBOAT_CAMERA_PROBE && !AIRBOAT_PERSON_PROBE
+    default n
+    help
+        The follow page opens the camera on entry, publishes paired RGB565 and
+        detector boxes, and stops its worker asynchronously on page exit.
+
+endmenu
