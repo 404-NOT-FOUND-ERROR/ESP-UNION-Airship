@@ -48,7 +48,8 @@
   ],
   "p1_proxy_tests": {
     "passed": 4,
-    "total": 4
+    "total": 4,
+    "source_commit": "4c6fe2ad5a5b242edeb99bf9757502481d6b641a"
   },
   "expression_release": {
     "result": "passed",

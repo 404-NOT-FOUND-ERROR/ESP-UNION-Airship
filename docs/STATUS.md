@@ -9,6 +9,7 @@ This summary follows the mainline records through firmware **1.54.0**.
 - Camera capture, person detection, touch selection, camera reopen and photo capture have been exercised on the device.
 - Three DRV8833 outputs are assigned to yaw, lift and forward/reverse. A browser controller supports paired manual control, expressions and body actions.
 - The P1 tablet workbench receives paired firmware telemetry for expression frames, voice state and hardware paths.
+- The bundled P1 frontend matches `Airboat-Manual-Control` commit `4c6fe2a`, including rounded hardware routes and directional flow. [Source receipt](evidence/p1-source.json).
 - Onboard BMI270 attitude and BMP581 height samples feed the flight and motion components. PCA9685 controls the SG90 head tilt.
 
 ## Firmware and evidence
